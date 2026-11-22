@@ -96,11 +96,13 @@ PY
 [Rule]      DOMAIN-SUFFIX,example.com,REJECT      # 域名层拒绝，不需要 MitM
 [Rewrite]   request if ${app_X} == true && ${url} ~= /.../i then reject_dict(200)
             response if ... then response.json.jq(`...`)
+[Script]    response if ... then script("...") with requires_body=true, binary_body_mode=true
 [MitM]      hostname = a.com, b.com
 ```
 
 约定：
 
+- `script(...)` 必须放在 `[Script]`；写进 `[Rewrite]` 不会作为响应脚本执行。
 - 可选 query 用 `(\?|$)`；`lite/` 内也有用 `(?:\?|$)` 的写法，同一文件内保持就近一致即可。
 - 想排除“只在 query 里出现关键字”的误伤，用 `[^?]*` 限定路径部分。
 - 正则写在 `.lpx` 里要转义 `/` 与 `.`（`https:\/\/api\.zhihu\.com`），改完用 Python 按同样规则还原测试。

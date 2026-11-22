@@ -6,7 +6,7 @@
 #!system=iOS,iPadOS
 #!system_version=15
 #!loon_version=3.5.1(998)
-#!date=2026-11-22 14:09
+#!date=2026-11-22 14:26
 
 # 分类口径：持续出现在首页刷新、信息流、搜索、评论、详情页或播放中的广告属于应用内广告。
 # 每次冷启动/首次进入只出现一次的模态弹窗应归入 Splash-Only.lpx。
@@ -122,8 +122,6 @@ request if ${app_LuckinCoffee} == true && ${url} ~= /^https:\/\/capi\.lkcoffee\.
 # 网易云音乐
 # 仅独立广告响应；移除 AES/gzip 脚本及页面白名单
 response if ${app_NeteaseCloudMusic} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/e?api\/(ocpc\/)?ad\//i then response.body.mock("text", "")
-# 只处理两类 AES/gzip 活动响应：首页推广横幅与 global_popup；弹窗触发次数待确认
-response if ${app_NeteaseCloudMusic} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/link\/(?:page\/rcmd\/resource\/show|scene\/show\/resource)(?:\?|$)/i then script("https://brilliantfires.github.io/loon-plugins/scripts/NeteaseCloudMusicAdOnly.js") with tag="网易云活动广告", requires_body=true, binary_body_mode=true, timeout=10
 
 # 拼多多
 # 仅订单营销横幅；不封 titan 长连接和日志域名，不动底栏
@@ -148,8 +146,6 @@ response if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c
 request if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c\/f\/ad\/getFeedAd(?:\?|$)/i then reject(200)
 # 独立竞价接口只承载广告；避免空竞价请求和重试
 request if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c\/b\/ad\/adBid(?:\?|$)/i then reject(200)
-# 推荐流同时含普通帖子：仅删 banner_list.app.goods_info 与 live_answer
-response if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c\/f\/excellent\/personalized(?:\?|$)/i then script("https://brilliantfires.github.io/loon-plugins/scripts/TiebaAdsOnly.js") with tag="贴吧推荐流广告", requires_body=true, binary_body_mode=true, timeout=10
 
 # 微信
 # 仅公众号广告接口；移除 90 多个小程序主机与 wxs.qq.com 泛拦截
@@ -195,6 +191,12 @@ response if ${app_Zhihu} == true && ${url} ~= /^https:\/\/api\.zhihu\.com\/comme
 request if ${app_Zhuanzhuan} == true && ${url} ~= /^https:\/\/app\.zhuanzhuan\.com\/zzopen\/popwindow\/getallpopwin(?:\?|$)/i then reject_dict(200)
 # 首页窗口信息可能是首次进入弹窗，待真机确认
 request if ${app_Zhuanzhuan} == true && ${url} ~= /^https:\/\/app\.zhuanzhuan\.com\/zzopen\/zzbmlogic\/queryFrontPageWindowInfo(?:\?|$)/i then reject_dict(200)
+
+[Script]
+# 网易云：只处理两类 AES/gzip 活动响应；弹窗触发次数待确认
+response if ${app_NeteaseCloudMusic} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/link\/(?:page\/rcmd\/resource\/show|scene\/show\/resource)(?:\?|$)/i then script("https://brilliantfires.github.io/loon-plugins/scripts/NeteaseCloudMusicAdOnly.js") with tag="网易云活动广告", requires_body=true, binary_body_mode=true, timeout=10
+# 贴吧：推荐流同时含普通帖子，仅删 banner_list.app.goods_info 与 live_answer
+response if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c\/f\/excellent\/personalized(?:\?|$)/i then script("https://brilliantfires.github.io/loon-plugins/scripts/TiebaAdsOnly.js") with tag="贴吧推荐流广告", requires_body=true, binary_body_mode=true, timeout=10
 
 [MitM]
 # 静态名单。开关仅关闭复写，不动态撤销 TLS 解密。
