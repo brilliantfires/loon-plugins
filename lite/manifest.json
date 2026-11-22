@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-19",
+  "date": "2026-11-22",
   "category_review": {
     "definitions": {
       "splash": "每次冷启动，或第一次进入某个 App 时只出现一次的图片、视频、模态弹窗或首次活动浮层",
@@ -154,8 +154,8 @@
         "weibo.com",
         "www.xiaohongshu.com"
       ],
-      "rules": 52,
-      "scripts": 1
+      "rules": 55,
+      "scripts": 2
     }
   },
   "rules": [
@@ -864,8 +864,44 @@
       "pattern": "/^https?:\\/\\/tiebac\\.baidu\\.com\\/c\\/s\\/sync(?:\\?|$)/i",
       "action": "response.json.jq(`if type==\"object\" then . as $original | try (del(.advertisement_config, .ad_adsense, .ad_config, .ad_sdk_priority) | if (.wl_config|type)==\"object\" then .wl_config |= (if has(\"home_ad_num\") then .home_ad_num=0 else . end | if has(\"frs_ad_num\") then .frs_ad_num=0 else . end | if has(\"pb_comment_ad_num\") then .pb_comment_ad_num=0 else . end) else . end) catch $original else . end`)",
       "phase": "response",
-      "note": "仅广告配置；无 Protobuf 处理，不删视频帖和直播帖；覆盖有限",
+      "note": "广告配置；不删普通视频帖和直播帖",
       "source": "plugins/Tieba.lpx"
+    },
+    {
+      "mode": "inapp",
+      "app": "Tieba",
+      "hosts": [
+        "tiebac.baidu.com"
+      ],
+      "pattern": "/^https?:\\/\\/tiebac\\.baidu\\.com\\/c\\/f\\/ad\\/getFeedAd(?:\\?|$)/i",
+      "action": "reject(200)",
+      "phase": "request",
+      "note": "专用信息流广告接口；返回空 Protobuf，避免下载 150–250 KB 广告正文",
+      "source": "用户提供的贴吧抓包（2026-11-19 / 2026-11-20）"
+    },
+    {
+      "mode": "inapp",
+      "app": "Tieba",
+      "hosts": [
+        "tiebac.baidu.com"
+      ],
+      "pattern": "/^https?:\\/\\/tiebac\\.baidu\\.com\\/c\\/b\\/ad\\/adBid(?:\\?|$)/i",
+      "action": "reject(200)",
+      "phase": "request",
+      "note": "独立竞价接口只承载广告；拒绝请求以避免空竞价重试",
+      "source": "用户提供的贴吧抓包（2026-11-20）"
+    },
+    {
+      "mode": "inapp",
+      "app": "Tieba",
+      "hosts": [
+        "tiebac.baidu.com"
+      ],
+      "pattern": "/^https?:\\/\\/tiebac\\.baidu\\.com\\/c\\/f\\/excellent\\/personalized(?:\\?|$)/i",
+      "action": "script(TiebaAdsOnly.js)",
+      "phase": "response",
+      "note": "推荐流同时含普通帖子；只删 banner_list.app.goods_info 与 live_answer，保留 12 条普通 thread_list",
+      "source": "scripts/TiebaAdsOnly.js"
     },
     {
       "mode": "inapp",
@@ -1205,6 +1241,7 @@
     "scripts/Taobao.js": "bfc6b8b157f18896a0de0aea40e0f959397972c036e3b374ba6737e71d9184a6",
     "scripts/Weibo.js": "6586579f5f4401a720fa3103bd5db70f20598377aa5f5ceedf6131445c8c8fba",
     "scripts/Xiaohongshu.js": "5ad50fe21ff661147c7106d58958745d2df4afbd1d97724191364a89d12fe6cb",
-    "scripts/NeteaseCloudMusicAdOnly.js": "46168d95a8ce871c9761e18503302e05b8adb2c6beb7d7bf3f686acf85e1974b"
+    "scripts/NeteaseCloudMusicAdOnly.js": "46168d95a8ce871c9761e18503302e05b8adb2c6beb7d7bf3f686acf85e1974b",
+    "scripts/TiebaAdsOnly.js": "743b0ff696d7e06e575f61153284d8a677cd79b5149ecbe293c73abb5a7d859f"
   }
 }

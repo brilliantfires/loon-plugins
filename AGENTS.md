@@ -13,14 +13,14 @@
 
 - **日常规则改动默认落在 `lite/` 两份聚合插件里**；证书固定或响应结构高风险且会破坏 App 正常功能的来源不纳入 Loon。
 - `plugins/` 与多数 `scripts/` 是历史资产，不要为了“保持一致”顺手大改；确需同步时说明理由。
-- `scripts/*.js|*.jq` 是**运行时从 Pages 拉取**的资源，不是本地依赖；删了会导致对应完整版插件失效。精简版当前只引用 `NeteaseCloudMusicAdOnly.js`。
+- `scripts/*.js|*.jq` 是**运行时从 Pages 拉取**的资源，不是本地依赖；删了会导致对应完整版插件失效。精简版当前只引用 `NeteaseCloudMusicAdOnly.js` 与 `TiebaAdsOnly.js`。
 
 ## 二、目录
 
 ```
 lite/          两份日常插件及其文档、清单、校验和
 plugins/       27 个完整版插件（部分依赖 scripts/）
-scripts/       远程脚本资源；精简版只引用网易云活动广告窄脚本
+scripts/       远程脚本资源；精简版引用网易云活动广告与贴吧 Protobuf 广告窄脚本
 docs/          审计文档与历史 App 说明
 catalog.json   完整版索引
 AGENTS.md      本文件
@@ -42,7 +42,7 @@ AGENTS.md      本文件
    shasum -a 256 -c SHA256SUMS | grep -c ': OK'   # 应为 9
    ```
 5. **本地校验**（见第五节的脚本），确认开关无未定义、无重复规则、MitM 覆盖所有 URL 主机。
-6. **若改动 `scripts/NeteaseCloudMusicAdOnly.js`**：运行 `node --check`，用用户抓包做加解密/保留内容回放，并更新 `manifest.json` 里的脚本 SHA-256。
+6. **若改动精简版引用的脚本**：运行 `node --check`，用用户抓包做目标改动、正常内容保留与异常输入回放，并更新 `manifest.json` 里的脚本 SHA-256。
 7. **提交并推送**到 `main`。
 8. **确认线上状态**。看一次即可，不要轮询（见第十三节）；线上还是旧版本属正常，不代表失败。
 
@@ -81,7 +81,7 @@ for f in ['Splash-Only.lpx', 'InApp-Ads.lpx']:
     args = set(re.findall(r'^(\w+)\s*=', t.split('[Rewrite]')[0], re.M))
     used = set(re.findall(r'\$\{(\w+)\}', t)) - {'url'}
     mitm = set(x.strip() for x in re.search(r'hostname\s*=\s*(.*)', t).group(1).split(','))
-    hosts = set(re.findall(r'https://([a-z0-9.*-]+)', t)) - {'github.com'}
+    hosts = set(re.findall(r'https://([a-z0-9.*-]+)', t)) - {'github.com', 'brilliantfires.github.io'}
     rew = [l for l in lines if l.startswith(('request if', 'response if'))]
     print(f, '| 复写', len(rew), '| 重复', len(rew) - len(set(rew)),
           '| 未定义开关', sorted(used - args) or '无',
@@ -105,7 +105,7 @@ PY
 - 想排除“只在 query 里出现关键字”的误伤，用 `[^?]*` 限定路径部分。
 - 正则写在 `.lpx` 里要转义 `/` 与 `.`（`https:\/\/api\.zhihu\.com`），改完用 Python 按同样规则还原测试。
 - `[MitM]` 与 `[Rule]` 都是**静态**的，App 开关关掉也不会撤销；文档里必须写明这一点。
-- 能用 `response.json.jq` 原生产生的，不要引脚本；`lite/` 默认保持零 JS。目前唯一例外是 `scripts/NeteaseCloudMusicAdOnly.js`：网易云两个活动接口的响应是 AES/gzip，普通 JQ 无法处理。不得借用该例外恢复完整版首页、评论、底栏和其他加解密入口。
+- 能用 `response.json.jq` 原生产生的，不要引脚本；`lite/` 默认保持零 JS。目前只有两个窄例外：`NeteaseCloudMusicAdOnly.js` 处理网易云两个 AES/gzip 活动响应，`TiebaAdsOnly.js` 处理贴吧推荐流中无法用普通 JQ 分离的 Protobuf 横幅字段。不得借用这些例外恢复完整版首页、评论、底栏或其他加解密入口。
 
 ## 七、正则踩过的坑（务必回看）
 

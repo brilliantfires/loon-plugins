@@ -1,11 +1,12 @@
 {
-  "offline_assertions": 1133,
-  "rule_count": 79,
+  "offline_assertions": 1171,
+  "rule_count": 82,
   "jq_count": 42,
-  "script_count": 1,
+  "script_count": 2,
   "status": "passed",
   "private_capture_responses": {
     "Tieba_getSplashAd": 1,
+    "Tieba_personalized": 3,
     "Taobao_elastic_schedule_pop": 1,
     "McDonalds_richpop_v2": 1,
     "Coolapk_init": 1,
@@ -35,6 +36,18 @@
       "exact_url_cases": 3,
       "similar_path_cases_excluded": 4,
       "scope": "Regex replay only; real-device behavior is not verified"
+    },
+    "Tieba_inapp_ads": {
+      "personalized_responses": 3,
+      "goods_info_before_each": 1,
+      "goods_info_after": 0,
+      "normal_threads_before": 12,
+      "normal_threads_after": 12,
+      "target_text_after": 0,
+      "idempotent": true,
+      "empty_feed_ad_response_decodes": true,
+      "empty_ad_bid_response_decodes": true,
+      "scope": "Saved response replay only; real-device behavior and battery use are not verified"
     },
     "Ctrip_tripAds": {
       "splash_candidates": 4,

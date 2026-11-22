@@ -1,12 +1,12 @@
 #!name=应用内广告
-#!desc=处理浏览过程中反复出现的贴片、信息流、搜索、评论、横幅和悬浮广告；默认全部关闭，请按需打开 App 开关。部分弹窗接口尚不能确认是否只在启动时出现，暂留本版并列入分类审计。只有网易云的两类加密活动响应使用窄范围脚本。
+#!desc=处理浏览过程中反复出现的贴片、信息流、搜索、评论、横幅和悬浮广告；默认全部关闭，请按需打开 App 开关。部分弹窗接口尚不能确认是否只在启动时出现，暂留本版并列入分类审计。仅网易云加密活动和贴吧 Protobuf 推荐流使用窄范围脚本。
 #!author=原规则：可莉、RuCu6、fmz200、zmqcherish、Sliverkiss、kokoryh、Keywos、app2smile；精简整理：Codex
 #!homepage=https://github.com/brilliantfires/loon-plugins
 #!tag=去广告
 #!system=iOS,iPadOS
 #!system_version=15
 #!loon_version=3.5.1(998)
-#!date=2026-11-19 21:15
+#!date=2026-11-22 14:09
 
 # 分类口径：持续出现在首页刷新、信息流、搜索、评论、详情页或播放中的广告属于应用内广告。
 # 每次冷启动/首次进入只出现一次的模态弹窗应归入 Splash-Only.lpx。
@@ -142,8 +142,14 @@ request if ${app_Taopiaopiao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.c
 response if ${app_Taopiaopiao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.mtopintegrationapi\.homeconfig\//i then response.json.jq(`if type=="object" then . as $original | try (del(.data.returnValue.floatingBanner)) catch $original else . end`)
 
 # 百度贴吧
-# 仅广告配置；无 Protobuf 处理，不删视频帖和直播帖；覆盖有限
+# 广告配置；不删普通视频帖和直播帖
 response if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c\/s\/sync(?:\?|$)/i then response.json.jq(`if type=="object" then . as $original | try (del(.advertisement_config, .ad_adsense, .ad_config, .ad_sdk_priority) | if (.wl_config|type)=="object" then .wl_config |= (if has("home_ad_num") then .home_ad_num=0 else . end | if has("frs_ad_num") then .frs_ad_num=0 else . end | if has("pb_comment_ad_num") then .pb_comment_ad_num=0 else . end) else . end) catch $original else . end`)
+# 专用信息流广告接口：直接返回空 Protobuf，避免下载约 150–250 KB 广告正文
+request if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c\/f\/ad\/getFeedAd(?:\?|$)/i then reject(200)
+# 独立竞价接口只承载广告；避免空竞价请求和重试
+request if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c\/b\/ad\/adBid(?:\?|$)/i then reject(200)
+# 推荐流同时含普通帖子：仅删 banner_list.app.goods_info 与 live_answer
+response if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c\/f\/excellent\/personalized(?:\?|$)/i then script("https://brilliantfires.github.io/loon-plugins/scripts/TiebaAdsOnly.js") with tag="贴吧推荐流广告", requires_body=true, binary_body_mode=true, timeout=10
 
 # 微信
 # 仅公众号广告接口；移除 90 多个小程序主机与 wxs.qq.com 泛拦截
