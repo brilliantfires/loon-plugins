@@ -1241,7 +1241,7 @@
     "scripts/Taobao.js": "bfc6b8b157f18896a0de0aea40e0f959397972c036e3b374ba6737e71d9184a6",
     "scripts/Weibo.js": "6586579f5f4401a720fa3103bd5db70f20598377aa5f5ceedf6131445c8c8fba",
     "scripts/Xiaohongshu.js": "5ad50fe21ff661147c7106d58958745d2df4afbd1d97724191364a89d12fe6cb",
-    "scripts/NeteaseCloudMusicAdOnly.js": "46168d95a8ce871c9761e18503302e05b8adb2c6beb7d7bf3f686acf85e1974b",
-    "scripts/TiebaAdsOnly.js": "743b0ff696d7e06e575f61153284d8a677cd79b5149ecbe293c73abb5a7d859f"
+    "scripts/NeteaseCloudMusicAdOnly.js": "965ae266e34a6ea19ad18fefb3c51fe5462384108f2fbdcd3b7b0fe5c855200f",
+    "scripts/TiebaAdsOnly.js": "2c5297c30bbcb6a5967ae3ec332223b848fc19518b4176227f17e12b7ee6eaef"
   }
 }

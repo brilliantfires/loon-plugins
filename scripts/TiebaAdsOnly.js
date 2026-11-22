@@ -193,5 +193,11 @@
     return true;
   }
 
-  return main();
+  let result = {};
+  try {
+    result = main();
+  } catch {
+    // Keep the original response when an unexpected runtime error occurs.
+  }
+  $done(result);
 })();

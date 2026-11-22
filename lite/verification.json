@@ -1,5 +1,5 @@
 {
-  "offline_assertions": 1173,
+  "offline_assertions": 1177,
   "rule_count": 82,
   "jq_count": 42,
   "script_count": 2,
@@ -49,6 +49,9 @@
       "empty_ad_bid_response_decodes": true,
       "script_section_valid": true,
       "script_calls_in_rewrite": 0,
+      "done_callback_valid": true,
+      "full_tieba_decode_threads": 12,
+      "normalized_binary_bytes": 99919,
       "scope": "Saved response replay only; real-device behavior and battery use are not verified"
     },
     "Ctrip_tripAds": {
