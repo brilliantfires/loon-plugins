@@ -900,7 +900,7 @@
       "pattern": "/^https?:\\/\\/tiebac\\.baidu\\.com\\/c\\/f\\/excellent\\/personalized(?:\\?|$)/i",
       "action": "script(TiebaAdsOnly.js)",
       "phase": "response",
-      "note": "推荐流同时含普通帖子；只删 banner_list.app.goods_info 与 live_answer，保留 12 条普通 thread_list",
+      "note": "推荐流同时含普通帖子；只删已验证的 banner_list.app.goods_info，保留 12 条普通 thread_list",
       "source": "scripts/TiebaAdsOnly.js"
     },
     {
@@ -1242,6 +1242,6 @@
     "scripts/Weibo.js": "6586579f5f4401a720fa3103bd5db70f20598377aa5f5ceedf6131445c8c8fba",
     "scripts/Xiaohongshu.js": "5ad50fe21ff661147c7106d58958745d2df4afbd1d97724191364a89d12fe6cb",
     "scripts/NeteaseCloudMusicAdOnly.js": "965ae266e34a6ea19ad18fefb3c51fe5462384108f2fbdcd3b7b0fe5c855200f",
-    "scripts/TiebaAdsOnly.js": "2c5297c30bbcb6a5967ae3ec332223b848fc19518b4176227f17e12b7ee6eaef"
+    "scripts/TiebaAdsOnly.js": "e08e20057187302c9d3218ca7ee39fda972a7d9ac54310bfb81920343f7f55bc"
   }
 }

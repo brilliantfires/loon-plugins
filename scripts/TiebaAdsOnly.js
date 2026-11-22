@@ -5,10 +5,9 @@
  * rejects the dedicated getFeedAd and adBid endpoints before their large
  * Protobuf bodies are downloaded.
  *
- * In PersonalizedDataRes:
- * - field 17 (live_answer) is an ad slot and is removed.
- * - field 9 (banner_list) is retained, except field 30 (goods_info) inside
- *   each repeated field 1 (app). Normal thread_list and unknown fields remain.
+ * In PersonalizedDataRes, field 9 (banner_list) is retained except field 30
+ * (goods_info) inside each repeated field 1 (app). Normal thread_list and
+ * unknown fields remain unchanged.
  */
 
 (() => {
@@ -56,7 +55,6 @@
 
   function rewriteData(data) {
     return transformMessage(data, (field) => {
-      if (field.number === 17 && field.wireType === 2) return REMOVE;
       if (field.number !== 9 || field.wireType !== 2) return null;
 
       const bannerList = transformMessage(

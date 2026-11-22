@@ -52,6 +52,7 @@
       "done_callback_valid": true,
       "full_tieba_decode_threads": 12,
       "normalized_binary_bytes": 99919,
+      "live_answer_preserved": true,
       "scope": "Saved response replay only; real-device behavior and battery use are not verified"
     },
     "Ctrip_tripAds": {
