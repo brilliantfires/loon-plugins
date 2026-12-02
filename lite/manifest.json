@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-22",
+  "date": "2026-12-02",
   "category_review": {
     "definitions": {
       "splash": "每次冷启动，或第一次进入某个 App 时只出现一次的图片、视频、模态弹窗或首次活动浮层",
@@ -81,6 +81,7 @@
         "edith.xiaohongshu.com",
         "frodo.douban.com",
         "guide-acs.m.taobao.com",
+        "kadmimage.biz.weibo.com",
         "m.ctrip.com",
         "m5.amap.com",
         "mall.meituan.com",
@@ -88,7 +89,7 @@
         "tiebac.baidu.com",
         "wbapp.uve.weibo.com"
       ],
-      "rules": 27,
+      "rules": 28,
       "scripts": 0
     },
     "inapp": {
@@ -454,10 +455,10 @@
         "bootpreload.uve.weibo.com"
       ],
       "pattern": "/^https:\\/\\/bootpreload\\.uve\\.weibo\\.com\\/v[12]\\/ad\\/preload(?:\\?|$)/i",
-      "action": "response.json.jq(`if type==\"object\" then . as $original | try (if (.ads|type)==\"array\" then .ads |= map(if type==\"object\" then .start_time=3818332800 | .end_time=3818419199 | .daily_display_cnt=50 | .display_duration=0 else . end) else . end) catch $original else . end`)",
+      "action": "response.json.jq(`if type==\"object\" then if (.ads|type)==\"array\" then .ads=[] else . end else . end`)",
       "phase": "response",
-      "note": "迁移原开屏预加载分支",
-      "source": "scripts/Weibo.js"
+      "note": "清空开屏预加载列表，保留接口配置",
+      "source": "微博冷启动抓包（2026-12-02）；旧接口兼容沿用 scripts/Weibo.js"
     },
     {
       "mode": "splash",
@@ -466,10 +467,22 @@
         "wbapp.uve.weibo.com"
       ],
       "pattern": "/^https:\\/\\/wbapp\\.uve\\.weibo\\.com\\/(?:preload\\/get_ad|wbapplua\\/wbpullad\\.lua)(?:\\?|$)/i",
-      "action": "response.json.jq(`if type==\"object\" then . as $original | try (if (.cached_ad.ads|type)==\"array\" then .cached_ad.ads |= map(if type==\"object\" then .show_count=50 | .duration=0 | .start_date=3818332800 | .end_date=3818419199 else . end) else . end) catch $original else . end`)",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try (if (.cached_ad.ads|type)==\"array\" then .cached_ad.ads=[] else . end) catch $original else . end`)",
       "phase": "response",
-      "note": "迁移原开屏缓存分支",
-      "source": "scripts/Weibo.js"
+      "note": "清空开屏缓存列表，保留缓存配置",
+      "source": "微博冷启动抓包（2026-12-02）；旧接口兼容沿用 scripts/Weibo.js"
+    },
+    {
+      "mode": "splash",
+      "app": "Weibo",
+      "hosts": [
+        "kadmimage.biz.weibo.com"
+      ],
+      "pattern": "/^https:\\/\\/kadmimage\\.biz\\.weibo\\.com\\/ad\\/pic\\//i",
+      "action": "reject(404)",
+      "phase": "request",
+      "note": "拒绝抓包确认的开屏图片素材路径",
+      "source": "微博冷启动抓包（2026-12-02）"
     },
     {
       "mode": "splash",

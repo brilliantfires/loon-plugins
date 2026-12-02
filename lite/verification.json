@@ -1,10 +1,12 @@
 {
   "offline_assertions": 1177,
-  "rule_count": 82,
+  "rule_count": 83,
   "jq_count": 42,
   "script_count": 2,
   "status": "passed",
   "private_capture_responses": {
+    "Weibo_bootpreload": 1,
+    "Weibo_wbpullad": 1,
     "Tieba_getSplashAd": 1,
     "Tieba_personalized": 3,
     "Taobao_elastic_schedule_pop": 1,
@@ -20,6 +22,15 @@
     "Ctrip_tripAds_feed": 1
   },
   "targeted_capture_checks": {
+    "Weibo_splash": {
+      "preload_ads_before": 10,
+      "preload_ads_after": 0,
+      "cached_ads_before": 16,
+      "cached_ads_after": 0,
+      "captured_image_urls_matched": 3,
+      "other_response_fields": "unchanged",
+      "scope": "Saved response and URL replay only; real-device behavior is not verified"
+    },
     "Taobao_elastic_schedule": {
       "pop_before": 2,
       "pop_after": 0,
