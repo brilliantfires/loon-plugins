@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-02",
+  "date": "2026-12-10",
   "category_review": {
     "definitions": {
       "splash": "每次冷启动，或第一次进入某个 App 时只出现一次的图片、视频、模态弹窗或首次活动浮层",
@@ -78,6 +78,7 @@
         "app.bilibili.com",
         "app.zhuanzhuan.com",
         "bootpreload.uve.weibo.com",
+        "bootrealtime.uve.weibo.com",
         "edith.xiaohongshu.com",
         "frodo.douban.com",
         "guide-acs.m.taobao.com",
@@ -89,7 +90,7 @@
         "tiebac.baidu.com",
         "wbapp.uve.weibo.com"
       ],
-      "rules": 28,
+      "rules": 29,
       "scripts": 0
     },
     "inapp": {
@@ -452,13 +453,25 @@
       "mode": "splash",
       "app": "Weibo",
       "hosts": [
+        "bootrealtime.uve.weibo.com"
+      ],
+      "pattern": "/^https:\\/\\/bootrealtime\\.uve\\.weibo\\.com\\/v\\d+\\/ad\\/realtime(?:\\?|$)/i",
+      "action": "reject_dict(200)",
+      "phase": "request",
+      "note": "拒绝实时开屏广告接口（响应为 multipart/form-data，内嵌开屏图与广告元数据）",
+      "source": "微博冷启动抓包（2026-12-10，WB-002）"
+    },
+    {
+      "mode": "splash",
+      "app": "Weibo",
+      "hosts": [
         "bootpreload.uve.weibo.com"
       ],
-      "pattern": "/^https:\\/\\/bootpreload\\.uve\\.weibo\\.com\\/v[12]\\/ad\\/preload(?:\\?|$)/i",
-      "action": "response.json.jq(`if type==\"object\" then if (.ads|type)==\"array\" then .ads=[] else . end else . end`)",
+      "pattern": "/^https:\\/\\/bootpreload\\.uve\\.weibo\\.com\\/v\\d+\\/ad\\/preload(?:\\?|$)/i",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try ((if (.ads|type)==\"array\" then .ads=[] else . end) | (if (.background_interval|type)==\"number\" then .background_interval=31536000 else . end) | (if (.last_ad_show_interval|type)==\"number\" then .last_ad_show_interval=31536000 else . end) | (if (.realtime_api_timeout|type)==\"number\" then .realtime_api_timeout=0 else . end) | (if (.realtime_video_stall_time|type)==\"number\" then .realtime_video_stall_time=0 else . end) | (if (.realtime_stop_conf|type)==\"object\" and (.realtime_stop_conf.api_timeout|type)==\"number\" then .realtime_stop_conf.api_timeout=0 else . end)) catch $original else . end`)",
       "phase": "response",
-      "note": "清空开屏预加载列表，保留接口配置",
-      "source": "微博冷启动抓包（2026-12-02）；旧接口兼容沿用 scripts/Weibo.js"
+      "note": "清空开屏预加载列表并收紧实时超时与热启动间隔，保留其余接口配置",
+      "source": "微博冷启动抓包（2026-12-02、2026-12-10）；旧接口兼容沿用 scripts/Weibo.js"
     },
     {
       "mode": "splash",

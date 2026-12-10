@@ -1,11 +1,12 @@
 {
   "offline_assertions": 1177,
-  "rule_count": 83,
+  "rule_count": 84,
   "jq_count": 42,
   "script_count": 2,
   "status": "passed",
   "private_capture_responses": {
-    "Weibo_bootpreload": 1,
+    "Weibo_bootpreload": 2,
+    "Weibo_bootrealtime": 1,
     "Weibo_wbpullad": 1,
     "Tieba_getSplashAd": 1,
     "Tieba_personalized": 3,
@@ -25,6 +26,11 @@
     "Weibo_splash": {
       "preload_ads_before": 10,
       "preload_ads_after": 0,
+      "preload_ads_before_wb002": 7,
+      "preload_ads_after_wb002": 0,
+      "preload_realtime_timeout_after_wb002": 0,
+      "preload_background_interval_after_wb002": 31536000,
+      "realtime_url_matched": 1,
       "cached_ads_before": 16,
       "cached_ads_after": 0,
       "captured_image_urls_matched": 3,

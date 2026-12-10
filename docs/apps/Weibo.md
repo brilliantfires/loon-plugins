@@ -33,3 +33,31 @@
 3. 检查 Loon 的复写命中记录。两个接口有请求时，核对交给客户端的 `ads`、`cached_ad.ads` 是否为空。抓包若只导出了上游原始响应，结合命中记录判断。素材请求消失，或出现时命中 `reject(404)`，都是预期结果。
 4. 若两个列表仍有内容或素材仍返回 200，核对插件版本、开关、MitM 和实际请求路径。若两条已知链路已被拦截但仍出现广告，记录开屏画面及时间，区分可能的本地缓存和新投放入口。发现新素材时，先按 URL 对照广告列表里的条目，再决定是否扩展规则。
 5. 修改相关规则时，用新旧抓包复核广告列表、其他配置及普通请求，随后同步插件版本、规则清单、验证记录和校验和。在本页下一条记录写明规则差异、提交和真机结论。[仓库维护指南](../../AGENTS.md)
+
+## WB-002
+
+**实时开屏接口内嵌图片绕过预加载与素材拦截** · 2026-12-10
+
+- 适用规则为 [精简开屏插件「微博」](../../lite/Splash-Only.lpx)，修补版本为 `2026-12-10 15:52`。
+- 验证状态为抓包回放与正则校验通过，iPhone 真机开屏画面待复测。[离线验证记录](../../lite/verification.json)
+
+### 抓包证据
+
+| 样本与请求编号 | 观察结果 |
+| --- | --- |
+| `142` · `507792_696078` | `wbapp.uve.weibo.com/wbapplua/wbpullad.lua` 已命中 `WB-001` 重写，交给客户端的 `cached_ad.ads` 为 `[]`。 |
+| `142` · `507812_696129` | `bootpreload.uve.weibo.com/v2/ad/preload` 已命中 `WB-001` 重写，原 7 条 `ads` 已清空为 `[]`；但响应仍保留 `background_interval: 30`、`last_ad_show_interval: 1800`、`realtime_api_timeout: 1000`、`realtime_video_stall_time: 300` 与 `realtime_stop_conf.api_timeout: 1000`。 |
+| `142` · `507780_696060` | 冷启动最早发出的 `POST bootrealtime.uve.weibo.com/v3/ad/realtime` 未被覆盖，返回 `multipart/form-data`（约 150 KB），包含内嵌 148 KB JPEG 开屏图（`res_multipart_key_0`）与广告 JSON（`adid=150169693`、`creative_id=100174741`、`display_duration=5`）。因素材随响应内嵌，未再发起 `kadmimage.biz.weibo.com/ad/pic/` 下载。 |
+| `142` · `507802_696103`、`507803_696104`、`507823_696154` | 依次上报 `sdkmonitor.biz.weibo.com/expose-monitor?...&api=realtime&adid=150169693&creative_id=100174741`、`sdkaction.biz.weibo.com/action-pro`（`sub_ad_type: "splash"`）与 `sdkclick.biz.weibo.com/click`（`adurl: "auto_close"`、`display_duration: 5398`），确认该实时开屏完整展示后自动关闭。 |
+| `142` · `507818_696141`、`507811_696128`、`507831_*` | `kadmimage.biz.weibo.com/<hash>/<hash>.png`（请求头 `moduleid: feed`）、`vs.biz.weibo.com` 曝光与 `ad.us.sinaimg.cn/o0/...mp4` 均可追溯到 `container_timeline_hot` 响应，属于信息流广告，不纳入开屏版。 |
+
+### 规则取舍
+
+1. 新增请求阶段规则：对 `https://bootrealtime.uve.weibo.com/v\d+/ad/realtime(?:\?|$)` 返回 `reject_dict(200)`，并将 `bootrealtime.uve.weibo.com` 加入静态 `[MitM]`。该接口为实时开屏专用且响应为 `multipart/form-data`，直接阻断请求可避免等待 150 KB 响应或触发解析。
+2. 优化 `bootpreload.uve.weibo.com/v\d+/ad/preload(?:\?|$)` 响应重写：放宽版本号匹配、补齐 `try ... catch $original` 兜底，并在清空 `.ads=[]` 时按字段类型将 `background_interval` / `last_ad_show_interval` 设为 `31536000`，将 `realtime_api_timeout` / `realtime_video_stall_time` / `realtime_stop_conf.api_timeout` 设为 `0`，其余配置字段保持不变。
+3. 维持 `kadmimage.biz.weibo.com/ad/pic/` 路径前缀不变，不扩大到信息流图片路径。
+
+### 真机复查
+
+1. 在 Loon 更新「开屏广告」插件，确认详情页版本为 `2026-12-10 15:52` 或更新版本，且「微博」开关开启。
+2. 先开启抓包，再从后台结束微博并冷启动，确认 `bootrealtime.uve.weibo.com/v3/ad/realtime` 命中 `reject_dict(200)` 且不再出现实时开屏广告。

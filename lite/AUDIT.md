@@ -90,6 +90,8 @@
 
 2026-12-02 的微博冷启动抓包中，开屏预加载与缓存接口分别返回 10 条和 16 条广告，随后 3 张图片通过 `kadmimage.biz.weibo.com/ad/pic/` 成功下载，并能逐一匹配预加载列表。开屏版清空两个列表中的广告条目，并按素材路径拦截图片请求。素材主机加入静态 MitM，复写仍受“微博”开关控制。
 
+2026-12-10 的微博冷启动抓包确认上述预加载与缓存重写均已命中生效，但冷启动第一时间发出的实时开屏接口 `POST bootrealtime.uve.weibo.com/v3/ad/realtime` 未被覆盖，其 `multipart/form-data` 响应直接内嵌 JPEG 开屏图与广告元数据（`adid=150169693`），随后触发 `expose-monitor?api=realtime` 曝光与自动关闭上报。开屏版新增请求阶段 `reject_dict(200)` 拦截 `bootrealtime.uve.weibo.com/v*/ad/realtime`，将主机加入静态 MitM，并同步收紧 `bootpreload` 响应中的实时超时与热启动间隔字段；真机效果待更新后复测。
+
 ## 验证边界
 
 离线验证覆盖正则编译、开关保护、JQ 异常数据回退、幂等性、正常内容保留、共享接口字段分离，以及已保存的酷安、麦当劳、京东、闲鱼、携程、淘宝、贴吧和网易云活动响应。淘宝回放把 2 条 `type=pop` 策略清为 0；麦当劳 `richpop` 删除 `data.pop`；贴吧精确 `getSplashAd` 命中而 4 个相似路径不命中。贴吧三份推荐流回放都保留 12 条普通帖子，删除已验证的 `goods_info` 与“精选热推”，二次处理字节不变；截断和未知 wire type 回退原文，空 `getFeedAd`/`adBid` 响应可被完整版 Protobuf 类解码。携程回放把 4 个 `SPLASH_CIRCLE` 候选的可见数从 1 降为 0，同时确认后续首页 `tripAds` 响应中的 14 条普通广告语义不变。网易云回放删除了 `PAGE_RECOMMEND_BANNER_1` 的 VIP 活动和 `homeMidPopUpChannel` 弹层，同时保留普通首页块、同响应二级楼层及徽章弹层。详见 `verification.json`。
