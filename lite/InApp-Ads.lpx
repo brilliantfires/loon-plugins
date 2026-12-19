@@ -6,7 +6,7 @@
 #!system=iOS,iPadOS
 #!system_version=15
 #!loon_version=3.5.1(998)
-#!date=2026-11-22 14:31
+#!date=2026-12-19 16:57
 
 # 分类口径：持续出现在首页刷新、信息流、搜索、评论、详情页或播放中的广告属于应用内广告。
 # 每次冷启动/首次进入只出现一次的模态弹窗应归入 Splash-Only.lpx。
@@ -28,6 +28,7 @@ app_LuckinCoffee = switch,false,tag=瑞幸咖啡
 app_NeteaseCloudMusic = switch,false,tag=网易云音乐
 app_Pinduoduo = switch,false,tag=拼多多
 app_SFExpress = switch,false,tag=顺丰速运
+app_Taobao = switch,false,tag=淘宝,desc=试验过滤首页底部 88VIP 消费券横幅
 app_Taopiaopiao = switch,false,tag=淘票票
 app_Tieba = switch,false,tag=百度贴吧
 app_WeChat = switch,false,tag=微信
@@ -131,6 +132,12 @@ response if ${app_Pinduoduo} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.co
 # 仅广告接口；恢复积分商城及首页模块
 request if ${app_SFExpress} == true && ${url} ~= /^https:\/\/ccsp-egmas\.sf-express\.com\/cx-app-base\/base\/app\/ad\//i then reject_dict(200)
 
+# 淘宝
+# 试验：仅关闭含 88VIP 专享消费券和领券金额的独立活动模板
+response if ${app_Taobao} == true && ${url} ~= /^https:\/\/poplayer\.template\.alibaba\.com\/[\w-]+\.json(?:\?|$)/i then response.json.jq(`def coupon: tostring | test("88VIP";"i") and test("专享消费券") and test("领[0-9]+元"); if type=="object" then . as $original | try (if .enable==true and coupon then .enable=false else . end) catch $original else . end`)
+# 试验：仅移除带底部或浮条标记的 88VIP 专享消费券组件
+response if ${app_Taobao} == true && ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.home\.newface\.awesome\.get(?:\/|\?|$)/i then response.json.jq(`def coupon: tostring | test("88VIP";"i") and test("专享消费券") and test("领[0-9]+元"); if type=="object" then . as $original | try (def bar: type=="object" and ([.type,.name,.position,.template,.sectionId] | any(.[] | strings; test("bottom|floatbar|悬浮条|底部";"i"))) and coupon; if (.data.containers|type)=="object" then .data.containers[] |= (if (try (.base.sections|type) catch null)=="array" then .base.sections |= map(select(bar|not)) else . end) else . end) catch $original else . end`)
+
 # 淘票票
 # 明确推广弹窗；启动/首次进入触发待确认
 request if ${app_Taopiaopiao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.life\.popup\.get\//i then reject_dict(200)
@@ -200,4 +207,4 @@ response if ${app_Tieba} == true && ${url} ~= /^https?:\/\/tiebac\.baidu\.com\/c
 
 [MitM]
 # 静态名单。开关仅关闭复写，不动态撤销 TLS 解密。
-hostname = acs.m.goofish.com, acs.m.taobao.com, api.bilibili.com, api.coolapk.com, api.live.bilibili.com, api.m.jd.com, api.pinduoduo.com, api.weibo.cn, api.zhihu.com, app.bilibili.com, app.dewu.com, app.zhuanzhuan.com, capi.lkcoffee.com, card.weibo.com, ccsp-egmas.sf-express.com, cn-acs.m.cainiao.com, edith.xiaohongshu.com, frodo.douban.com, g-acs.m.goofish.com, interface*.music.163.com, line3-h5-mobile-api.biligame.com, m5-zb.amap.com, m5.amap.com, mall.meituan.com, mobile.12306.cn, mp.weixin.qq.com, netflow-mtop.cainiao.com, pan.baidu.com, portal-portm.meituan.com, rec.xiaohongshu.com, res.xiaojukeji.com, tiebac.baidu.com, weibo.com, www.xiaohongshu.com, guide-acs.m.taobao.com
+hostname = acs.m.goofish.com, acs.m.taobao.com, api.bilibili.com, api.coolapk.com, api.live.bilibili.com, api.m.jd.com, api.pinduoduo.com, api.weibo.cn, api.zhihu.com, app.bilibili.com, app.dewu.com, app.zhuanzhuan.com, capi.lkcoffee.com, card.weibo.com, ccsp-egmas.sf-express.com, cn-acs.m.cainiao.com, edith.xiaohongshu.com, frodo.douban.com, g-acs.m.goofish.com, guide-acs.m.taobao.com, interface*.music.163.com, line3-h5-mobile-api.biligame.com, m5-zb.amap.com, m5.amap.com, mall.meituan.com, mobile.12306.cn, mp.weixin.qq.com, netflow-mtop.cainiao.com, pan.baidu.com, portal-portm.meituan.com, rec.xiaohongshu.com, res.xiaojukeji.com, tiebac.baidu.com, weibo.com, www.xiaohongshu.com, poplayer.template.alibaba.com

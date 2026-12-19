@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10",
+  "date": "2026-12-19",
   "category_review": {
     "definitions": {
       "splash": "每次冷启动，或第一次进入某个 App 时只出现一次的图片、视频、模态弹窗或首次活动浮层",
@@ -88,9 +88,10 @@
         "mall.meituan.com",
         "sdkapp.uve.weibo.com",
         "tiebac.baidu.com",
-        "wbapp.uve.weibo.com"
+        "wbapp.uve.weibo.com",
+        "m.360buyimg.com"
       ],
-      "rules": 29,
+      "rules": 30,
       "scripts": 0
     },
     "inapp": {
@@ -110,6 +111,7 @@
         "NeteaseCloudMusic",
         "Pinduoduo",
         "SFExpress",
+        "Taobao",
         "Taopiaopiao",
         "Tieba",
         "WeChat",
@@ -154,9 +156,10 @@
         "res.xiaojukeji.com",
         "tiebac.baidu.com",
         "weibo.com",
-        "www.xiaohongshu.com"
+        "www.xiaohongshu.com",
+        "poplayer.template.alibaba.com"
       ],
-      "rules": 55,
+      "rules": 57,
       "scripts": 2
     }
   },
@@ -292,6 +295,18 @@
       "phase": "request",
       "note": "冷启动抓包命中 restoreStage=appLaunch；用户反馈旧规则的 splash 路径未清除该开屏，需真机复核",
       "source": "用户提供的闲鱼冷启动抓包（2026-11-08）"
+    },
+    {
+      "mode": "splash",
+      "app": "JD",
+      "hosts": [
+        "m.360buyimg.com"
+      ],
+      "pattern": "/^https:\\/\\/m\\.360buyimg\\.com\\/mobilecms\\/s1125x2436_jfs\\/[^?#]+\\.jpg\\.avif(?:\\?|$)/i && ${request.header['referer']} == \"download_Image_JDAppHome\"",
+      "action": "reject(404)",
+      "phase": "request",
+      "note": "京东首页下载的 1125×2436 全屏海报，疑似开屏预加载，同规格活动图也可能命中",
+      "source": "用户京东抓包 154（2026-12-19）"
     },
     {
       "mode": "splash",
@@ -847,6 +862,30 @@
     },
     {
       "mode": "inapp",
+      "app": "Taobao",
+      "hosts": [
+        "poplayer.template.alibaba.com"
+      ],
+      "pattern": "/^https:\\/\\/poplayer\\.template\\.alibaba\\.com\\/[\\w-]+\\.json(?:\\?|$)/i",
+      "action": "response.json.jq(`def coupon: tostring | test(\"88VIP\";\"i\") and test(\"专享消费券\") and test(\"领[0-9]+元\"); if type==\"object\" then . as $original | try (if .enable==true and coupon then .enable=false else . end) catch $original else . end`)",
+      "phase": "response",
+      "note": "试验：仅关闭含 88VIP 专享消费券和领券金额的独立活动模板",
+      "source": "用户淘宝截图及抓包 153，候选入口依据 plugins/Taobao.lpx 与 scripts/Taobao.js（推断）"
+    },
+    {
+      "mode": "inapp",
+      "app": "Taobao",
+      "hosts": [
+        "guide-acs.m.taobao.com"
+      ],
+      "pattern": "/^https:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.wireless\\.home\\.newface\\.awesome\\.get(?:\\/|\\?|$)/i",
+      "action": "response.json.jq(`def coupon: tostring | test(\"88VIP\";\"i\") and test(\"专享消费券\") and test(\"领[0-9]+元\"); if type==\"object\" then . as $original | try (def bar: type==\"object\" and ([.type,.name,.position,.template,.sectionId] | any(.[] | strings; test(\"bottom|floatbar|悬浮条|底部\";\"i\"))) and coupon; if (.data.containers|type)==\"object\" then .data.containers[] |= (if (try (.base.sections|type) catch null)==\"array\" then .base.sections |= map(select(bar|not)) else . end) else . end) catch $original else . end`)",
+      "phase": "response",
+      "note": "试验：仅移除带底部或浮条标记的 88VIP 专享消费券组件",
+      "source": "用户淘宝截图及抓包 153，候选入口依据 plugins/Taobao.lpx 与 scripts/Taobao.js（推断）"
+    },
+    {
+      "mode": "inapp",
       "app": "Taopiaopiao",
       "hosts": [
         "acs.m.taobao.com"
@@ -1235,7 +1274,6 @@
     "YouTube": "现有实现为视频/信息流去广告，非开屏"
   },
   "unsupported_inapp": {
-    "Taobao": "现有 JS 是开屏和通用活动模板，跨 App 的拦截不纳入淘宝内部去广告",
     "JD-Takeout": "现有规则以推荐、钱包、页面入口删除为主，缺少明确广告判据",
     "YouTube": "需要 Protobuf 脚本及视频域名解密；本轮以零 JS 原生版为基线，不纳入。需要时单独启用原 YouTube 插件并测量开销。"
   },
