@@ -159,7 +159,7 @@
         "www.xiaohongshu.com",
         "poplayer.template.alibaba.com"
       ],
-      "rules": 57,
+      "rules": 56,
       "scripts": 2
     }
   },
@@ -866,23 +866,11 @@
       "hosts": [
         "poplayer.template.alibaba.com"
       ],
-      "pattern": "/^https:\\/\\/poplayer\\.template\\.alibaba\\.com\\/[\\w-]+\\.json(?:\\?|$)/i",
-      "action": "response.json.jq(`def coupon: tostring | test(\"88VIP\";\"i\") and test(\"专享消费券\") and test(\"领[0-9]+元\"); if type==\"object\" then . as $original | try (if .enable==true and coupon then .enable=false else . end) catch $original else . end`)",
+      "pattern": "/^https:\\/\\/poplayer\\.template\\.alibaba\\.com\\/popcdn\\/2\\/config\\.json(?:\\?|$)/i",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try (\"poplayer://Page_Home@float_banner_1612346586496\" as $slot | if (.sc[$slot]|type)==\"array\" and (.ac|type)==\"object\" then del(.sc[$slot]) | del(.ac[] | select(.uri?==$slot)) else . end) catch $original else . end`)",
       "phase": "response",
-      "note": "试验：仅关闭含 88VIP 专享消费券和领券金额的独立活动模板",
-      "source": "用户淘宝截图及抓包 153，候选入口依据 plugins/Taobao.lpx 与 scripts/Taobao.js（推断）"
-    },
-    {
-      "mode": "inapp",
-      "app": "Taobao",
-      "hosts": [
-        "guide-acs.m.taobao.com"
-      ],
-      "pattern": "/^https:\\/\\/guide-acs\\.m\\.taobao\\.com\\/gw\\/mtop\\.taobao\\.wireless\\.home\\.newface\\.awesome\\.get(?:\\/|\\?|$)/i",
-      "action": "response.json.jq(`def coupon: tostring | test(\"88VIP\";\"i\") and test(\"专享消费券\") and test(\"领[0-9]+元\"); if type==\"object\" then . as $original | try (def bar: type==\"object\" and ([.type,.name,.position,.template,.sectionId] | any(.[] | strings; test(\"bottom|floatbar|悬浮条|底部\";\"i\"))) and coupon; if (.data.containers|type)==\"object\" then .data.containers[] |= (if (try (.base.sections|type) catch null)==\"array\" then .base.sections |= map(select(bar|not)) else . end) else . end) catch $original else . end`)",
-      "phase": "response",
-      "note": "试验：仅移除带底部或浮条标记的 88VIP 专享消费券组件",
-      "source": "用户淘宝截图及抓包 153，候选入口依据 plugins/Taobao.lpx 与 scripts/Taobao.js（推断）"
+      "note": "移除淘宝首页悬浮横幅位及其活动配置，同位置其他活动也会隐藏",
+      "source": "用户淘宝抓包 156 请求 5310（2026-12-19）"
     },
     {
       "mode": "inapp",

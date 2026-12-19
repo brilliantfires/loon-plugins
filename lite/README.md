@@ -67,7 +67,7 @@ X 原生 iOS App 已从本仓库的 Loon 方案中移除。历史 GraphQL 过滤
 
 携程规则依据 2026-11-17 抓包加入：冷启动请求命中 `m.ctrip.com/restapi/soa2/13916/json/tripAds`，响应中 4 个 `SPLASH_CIRCLE` 候选均为 `impType=5`，其中 1 个 `isShow=true`。规则只把这些开屏候选改成 `isShow=false`；同一接口后续返回的 `BANNER_ADS` 和 `IMAGE_COMMON` 首页广告仍保留。该抓包回放只能确认字段选择，携程版本变化后的真实性仍需手机验证。
 
-2026-12-19 新增两项试验。开屏版京东拦截来源为 JDAppHome 的 1125×2436 全屏 JPG 转 AVIF 海报，可能影响同规格普通活动图。应用内版需打开淘宝开关，尝试在 PopLayer 独立模板和首页底部组件中过滤 88VIP 专享消费券推广。新增静态 MitM 主机分别为 `m.360buyimg.com` 和 `poplayer.template.alibaba.com`，关闭 App 开关后仍会解密。
+2026-12-19 新增两项试验。开屏版京东拦截来源为 JDAppHome 的 1125×2436 全屏 JPG 转 AVIF 海报，可能影响同规格普通活动图。应用内版需打开淘宝开关，过滤 PopLayer 首页悬浮横幅位，包括同位置其他活动。顶部横幅单独配置，底部领券条是否属于该位置待真机确认。新增静态 MitM 主机分别为 `m.360buyimg.com` 和 `poplayer.template.alibaba.com`，关闭 App 开关后仍会解密。
 
 京东开屏规则依据 2026-11-07 用户抓包新增 `queryPagePopWindow` 响应处理：删除 `stayWindowModule`。该字段是启动期弹层承载模块，可能也包含非广告弹窗；抓包回放确认字段被移除，但是否对应你看到的开屏广告仍需在手机上验证。
 
