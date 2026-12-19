@@ -159,7 +159,7 @@
         "www.xiaohongshu.com",
         "poplayer.template.alibaba.com"
       ],
-      "rules": 56,
+      "rules": 57,
       "scripts": 2
     }
   },
@@ -787,6 +787,18 @@
       "phase": "response",
       "note": "只移除搜索明确广告，保留搜索前缀栏",
       "source": "plugins/Goofish.lpx"
+    },
+    {
+      "mode": "inapp",
+      "app": "JD",
+      "hosts": [
+        "api.m.jd.com"
+      ],
+      "pattern": "/^https:\\/\\/api\\.m\\.jd\\.com\\/client\\.action\\?(?:[^#]*&)?functionId=(?:welcomeHome)(?:&|$)/i",
+      "action": "response.json.jq(`def banner: type==\"object\" and (.type==\"bottomXview\" or .type==\"photoCeiling\" or (.type==\"topRotate\" and (tostring | test(\"学生福利|待领取|超级补贴待使用\")))); if type==\"object\" then . as $original | try ((.floorList, .webViewFloorList | select(type==\"array\")) |= map(select(banner|not))) catch $original else . end`)",
+      "phase": "response",
+      "note": "试验过滤首页底部浮条、顶部吸顶图片和带福利提示的顶部轮播",
+      "source": "plugins/JD.lpx 与用户京东首页截图（2026-12-19，位置推断）"
     },
     {
       "mode": "inapp",

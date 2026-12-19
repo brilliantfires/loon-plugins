@@ -6,7 +6,7 @@
 #!system=iOS,iPadOS
 #!system_version=15
 #!loon_version=3.5.1(998)
-#!date=2026-12-19 17:19
+#!date=2026-12-19 19:50
 
 # 分类口径：持续出现在首页刷新、信息流、搜索、评论、详情页或播放中的广告属于应用内广告。
 # 每次冷启动/首次进入只出现一次的模态弹窗应归入 Splash-Only.lpx。
@@ -113,6 +113,8 @@ response if ${app_Goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com
 response if ${app_Goofish} == true && ${url} ~= /^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i then response.json.jq(`if type=="object" then . as $original | try (if (.data.resultList|type)=="array" then .data.resultList |= map(select(if type=="object" then .data.item.main.exContent.dislikeFeedback.clickParam.args.bizType != "ad" else true end)) else . end) catch $original else . end`)
 
 # 京东
+# 试验过滤首页底部浮条、顶部吸顶图片和带福利提示的顶部轮播
+response if ${app_JD} == true && ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=(?:welcomeHome)(?:&|$)/i then response.json.jq(`def banner: type=="object" and (.type=="bottomXview" or .type=="photoCeiling" or (.type=="topRotate" and (tostring | test("学生福利|待领取|超级补贴待使用")))); if type=="object" then . as $original | try ((.floorList, .webViewFloorList | select(type=="array")) |= map(select(banner|not))) catch $original else . end`)
 # 仅物流页面横幅；不拦推荐、不改 HTTPDNS
 response if ${app_JD} == true && ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?(?:[^#]*&)?functionId=(?:deliverLayer|orderTrackBusiness)(?:&|$)/i then response.json.jq(`if type=="object" then . as $original | try (del(.bannerInfo) | if (.floors|type)=="array" then .floors |= map(select(.mId != "banner" and .mId != "jdDeliveryBanner")) else . end) catch $original else . end`)
 
