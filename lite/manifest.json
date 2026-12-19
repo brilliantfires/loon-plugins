@@ -866,10 +866,10 @@
       "hosts": [
         "poplayer.template.alibaba.com"
       ],
-      "pattern": "/^https:\\/\\/poplayer\\.template\\.alibaba\\.com\\/popcdn\\/2\\/config\\.json(?:\\?|$)/i",
-      "action": "response.json.jq(`if type==\"object\" then . as $original | try (\"poplayer://Page_Home@float_banner_1612346586496\" as $slot | if (.sc[$slot]|type)==\"array\" and (.ac|type)==\"object\" then del(.sc[$slot]) | del(.ac[] | select(.uri?==$slot)) else . end) catch $original else . end`)",
+      "pattern": "/^https:\\/\\/poplayer\\.template\\.alibaba\\.com\\/popcdn\\/[0-9]+\\/config\\.json(?:\\?|$)/i",
+      "action": "response.json.jq(`def homeBanner: type==\"string\" and startswith(\"poplayer://Page_Home@float_banner_\"); if type==\"object\" and (.sc|type)==\"object\" and (.ac|type)==\"object\" then . as $original | try (.sc |= with_entries(select((.key|homeBanner) and (.value|type==\"array\") | not)) | del(.ac[] | select(.uri? | homeBanner))) catch $original else . end`)",
       "phase": "response",
-      "note": "移除淘宝首页悬浮横幅位及其活动配置，同位置其他活动也会隐藏",
+      "note": "按首页 float_banner 前缀过滤各编号及地区的悬浮横幅和关联活动",
       "source": "用户淘宝抓包 156 请求 5310（2026-12-19）"
     },
     {
