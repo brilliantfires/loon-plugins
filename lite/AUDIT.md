@@ -98,6 +98,8 @@
 
 2026-12-10 的微博冷启动抓包确认上述预加载与缓存重写均已命中生效，但冷启动第一时间发出的实时开屏接口 `POST bootrealtime.uve.weibo.com/v3/ad/realtime` 未被覆盖，其 `multipart/form-data` 响应直接内嵌 JPEG 开屏图与广告元数据（`adid=150169693`），随后触发 `expose-monitor?api=realtime` 曝光与自动关闭上报。开屏版新增请求阶段 `reject_dict(200)` 拦截 `bootrealtime.uve.weibo.com/v*/ad/realtime`，将主机加入静态 MitM，并同步收紧 `bootpreload` 响应中的实时超时与热启动间隔字段；真机效果待更新后复测。
 
+2026-12-26 的微博应用内抓包（`159`，WB-003）确认开屏版三条规则均已命中生效，同时发现应用内版存在五处缺口：（1）原有 `container_timeline*` 规则已命中 `container_timeline_hot`，但 JQ 未检查 `items[].data`（与 `status`），导致 `148550B -> 148550B` 零过滤；（2）未覆盖评论区 `container_detail_comment`（3 条带 `commentAdType` / `data.adType="广告"` 的穿插广告）；（3）未覆盖详情页 `container_detail`（`pageHeader.data.items` 中 `is_ad_card=1` 的京东横幅广告）；（4）未覆盖发现页 `search/finder`（顶部 `card_type=266` / `super_ad_window_square` 百事视频横幅、热搜 `card_type=17` 中带 `promotion`/`ads_hotword` 的 2 条商业热搜、图标路径含 `/ads/` 与 `adid=` 的 `header.insert_data` 活动栏，以及频道信息流广告）；（5）未覆盖发现页下拉分页 `search/container_timeline`（2 条信息流广告）。本次仅使用既有 `api.weibo.cn` 静态 MitM 与原生 `response.json.jq` 完成修补与补全，未新增 MitM 主机与 JS 脚本；真机效果待更新后复测。
+
 ## 验证边界
 
 离线验证覆盖正则编译、开关保护、JQ 异常数据回退、幂等性、正常内容保留、共享接口字段分离，以及已保存的酷安、麦当劳、京东、闲鱼、携程、淘宝、贴吧和网易云活动响应。淘宝回放把 2 条 `type=pop` 策略清为 0；麦当劳 `richpop` 删除 `data.pop`；贴吧精确 `getSplashAd` 命中而 4 个相似路径不命中。贴吧三份推荐流回放都保留 12 条普通帖子，删除已验证的 `goods_info` 与“精选热推”，二次处理字节不变；截断和未知 wire type 回退原文，空 `getFeedAd`/`adBid` 响应可被完整版 Protobuf 类解码。携程回放把 4 个 `SPLASH_CIRCLE` 候选的可见数从 1 降为 0，同时确认后续首页 `tripAds` 响应中的 14 条普通广告语义不变。网易云回放删除了 `PAGE_RECOMMEND_BANNER_1` 的 VIP 活动和 `homeMidPopUpChannel` 弹层，同时保留普通首页块、同响应二级楼层及徽章弹层。详见 `verification.json`。

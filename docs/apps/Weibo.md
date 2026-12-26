@@ -61,3 +61,35 @@
 
 1. 在 Loon 更新「开屏广告」插件，确认详情页版本为 `2026-12-10 15:52` 或更新版本，且「微博」开关开启。
 2. 先开启抓包，再从后台结束微博并冷启动，确认 `bootrealtime.uve.weibo.com/v3/ad/realtime` 命中 `reject_dict(200)` 且不再出现实时开屏广告。
+
+## WB-003
+
+**应用内信息流漏检 `items[].data`，且评论区、详情页与发现页广告未覆盖** · 2026-12-26
+
+- 适用规则为 [应用内广告插件「微博」](../../lite/InApp-Ads.lpx)，修补版本为 `2026-12-26 21:20`。
+- 验证状态为抓包 `159` 离线回放与正则校验通过，iPhone 真机画面待复测。[离线验证记录](../../lite/verification.json)
+
+### 抓包证据
+
+| 样本与请求编号 | 观察结果 |
+| --- | --- |
+| `159` · `121896_149311`、`121905_149324`、`121906_149326` | 开屏版 `bootrealtime`、`bootpreload`、`wbpullad` 均已命中重写（`0B -> 2B`、`25692B -> 403B`、`14221B -> 40B`）。 |
+| `159` · `121910_149378` | `POST api.weibo.cn/2/statuses/container_timeline_hot` 已命中旧规则，但输出与原响应完全一致（`148550B -> 148550B`）。原因是广告条（`毛铺草本酒`）位于 `items[].data` 中，旧 JQ 仅检查顶层和 `.mblog`、漏检 `.data`。 |
+| `159` · `121910_149395` | `POST api.weibo.cn/2/statuses/container_detail_comment` 未被覆盖，含 3 条评论区穿插广告（`追剧不打烊bot`、`毛铺草本酒`、`东方战争艺术沙盘`），均带 `commentAdType: 1`、`data.adType: "广告"` 与 `data.blog.is_ad: 1`。 |
+| `159` · `121910_149396` | `POST api.weibo.cn/2/statuses/container_detail` 未被覆盖，`pageHeader.data.items[4]` 为 `category: "wboxcard"`、`card_type: 236`、`data.is_ad_card: 1` 的「来源京东」横幅广告。 |
+| `159` · `121910_149461` | `POST api.weibo.cn/2/search/finder` 未被覆盖，包含四类发现页广告：顶部 `card_type: 266` / `readtimetype: "super_ad_window_square"` / `promotion.ad: "ad"` 百事视频广告；热搜 `card_type: 17` 中 2 条带 `promotion` 与 `ads_hotword` 的商业热搜（`比亚迪第3000座闪充高速站`、`峡谷巅峰之夜`）；`header.insert_data` 中 6 枚图片位于 `/ads/` 且带 `adid=bigday_1877` 的「微博年度报告」图标；频道首屏 `items[2]` 的 `追剧不打烊bot` 广告。 |
+| `159` · `121910_149509` | `POST api.weibo.cn/2/search/container_timeline` 未被覆盖，含 2 条信息流广告（`甜剧漫游录`、`东方战争艺术沙盘`）。 |
+| `159` · `121936_*`、`121926_*` | 上述评论区与发现页视频广告触发了 14 次 `ad.us.sinaimg.cn` 视频分片下载及多笔 `vs.biz.weibo.com` 曝光上报；清除源头 JSON 广告条目即可同步阻断对应素材下载与上报。 |
+
+### 规则取舍
+
+1. 修复既有信息流 JQ，补充 `.data`、`.status` 与 `group.items` 广告判定，并将 `search/container_timeline` 与 `profile/container_timeline` 纳入同一规则；回放 `container_timeline_hot`（`7 -> 6`）与 `search/container_timeline`（`14 -> 12`），普通博文零误删。
+2. 新增 `statuses/container_detail_comment`（兼顾旧路径 `comments/build_comments`）JQ，仅按 `commentAdType` / `adType` / `blog` 广告标志移除穿插广告（`25 -> 22`），保留全部 22 条正常评论及楼中楼。
+3. 新增 `statuses/container_detail` JQ，仅在 `pageHeader.data.items` 移除 `is_ad_card == 1` 或明确广告卡片（`5 -> 4`），保留正文、「大家都在搜」与分享栏。
+4. 新增 `search/finder` JQ，移除顶部视频广告（`4 -> 3`）、商业热搜（`12 -> 10`）、含 `/ads/` 或 `adid=` 的 `header.insert_data` 以及频道信息流广告（`7 -> 6`）。
+5. 全部规则均复用既有 `api.weibo.cn` 静态 MitM 与 `app_Weibo` 开关，零新增 MitM 主机、零 JS 脚本；「大家都在搜」、底部关注浮条、「微博智搜」AI 评论等非广告 UI 元素暂按精简版口径保留。
+
+### 真机复查
+
+1. 在 Loon 更新「应用内广告」插件，确认详情页版本为 `2026-12-26 21:20` 或更新版本，且「微博」开关处于开启状态。
+2. 重新进入微博首页推荐流、发现页与帖子详情/评论区，核对广告横幅、商业热搜、评论穿插广告与发现页视频广告是否消失，且正常微博、热搜与评论加载正常。

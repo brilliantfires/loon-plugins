@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-19",
+  "date": "2026-12-26",
   "category_review": {
     "definitions": {
       "splash": "每次冷启动，或第一次进入某个 App 时只出现一次的图片、视频、模态弹窗或首次活动浮层",
@@ -159,7 +159,7 @@
         "www.xiaohongshu.com",
         "poplayer.template.alibaba.com"
       ],
-      "rules": 57,
+      "rules": 60,
       "scripts": 2
     }
   },
@@ -986,11 +986,47 @@
       "hosts": [
         "api.weibo.cn"
       ],
-      "pattern": "/^https:\\/\\/api\\.weibo\\.cn\\/2\\/(?:statuses\\/(?:container_timeline(?:_hot|_topic|_topicpage|_unread)?|unread_hot_timeline|repost_timeline)|video\\/full_screen_stream|searchall|cardlist)(?:\\?|$)/i",
-      "action": "response.json.jq(`if type==\"object\" then . as $original | try (def isad: if type != \"object\" then false else (.mblogtypename == \"广告\" or .readtimetype == \"adMblog\" or .promotion.recommend == \"广告\" or .content_auth_info.content_auth_title == \"广告\" or .ads_material_info.is_ads == true or .is_ad == 1) end; def clean: map(select((isad or (if type==\"object\" then (.mblog|isad) else false end))|not)); reduce [\"statuses\",\"cards\",\"items\",\"reposts\",\"hot_reposts\"][] as $key (.; if (.[$key]|type)==\"array\" then .[$key] |= clean else . end) | if (.cards|type)==\"array\" then (.cards[] | select(type==\"object\") | .card_group | select(type==\"array\")) |= clean else . end) catch $original else . end`)",
+      "pattern": "/^https:\\/\\/api\\.weibo\\.cn\\/2\\/(?:statuses\\/(?:container_timeline(?:_hot|_topic|_topicpage|_unread)?|unread_hot_timeline|repost_timeline)|search\\/container_timeline|profile\\/container_timeline|video\\/full_screen_stream|searchall|cardlist)(?:\\?|$)/i",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try (def isad: if type != \"object\" then false else (.mblogtypename == \"广告\" or .readtimetype == \"adMblog\" or ((.promotion|type)==\"object\" and (.promotion.recommend == \"广告\" or .promotion.ad == \"ad\" or ((.promotion.type // \"\") | tostring | test(\"(^|_)ad($|_)\"; \"i\")))) or ((.content_auth_info|type)==\"object\" and .content_auth_info.content_auth_title == \"广告\") or ((.ads_material_info|type)==\"object\" and .ads_material_info.is_ads == true) or .is_ad == 1 or .is_ad_card == 1) end; def isad_item: if type != \"object\" then false else (isad or (.mblog|isad) or (.data|isad) or (.status|isad)) end; def clean: map(select(isad_item|not) | if type==\"object\" and (.items|type)==\"array\" then .items |= map(select(isad_item|not)) else . end); reduce [\"statuses\",\"cards\",\"items\",\"reposts\",\"hot_reposts\"][] as $key (.; if (.[$key]|type)==\"array\" then .[$key] |= clean else . end) | if (.cards|type)==\"array\" then (.cards[] | select(type==\"object\") | .card_group | select(type==\"array\")) |= clean else . end) catch $original else . end`)",
       "phase": "response",
-      "note": "原 isAd 中仅保留明确广告标志；保留快转、非关注内容、热推、头像、菜单、连播和默认分组",
-      "source": "scripts/Weibo.js"
+      "note": "信息流（首页/发现分页/个人页/搜索/视频）：补齐 items[].data、status 与 group.items 检查，仅移除明确广告标志，保留快转、非关注内容、热推、头像、菜单、连播和默认分组",
+      "source": "微博应用内抓包 159（2026-12-26，WB-003）；沿用 scripts/Weibo.js"
+    },
+    {
+      "mode": "inapp",
+      "app": "Weibo",
+      "hosts": [
+        "api.weibo.cn"
+      ],
+      "pattern": "/^https:\\/\\/api\\.weibo\\.cn\\/2\\/(?:statuses\\/container_detail_comment|comments\\/build_comments)(?:\\?|$)/i",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try (def isad: if type != \"object\" then false else (.mblogtypename == \"广告\" or .readtimetype == \"adMblog\" or ((.promotion|type)==\"object\" and (.promotion.recommend == \"广告\" or .promotion.ad == \"ad\" or ((.promotion.type // \"\") | tostring | test(\"(^|_)ad($|_)\"; \"i\")))) or ((.content_auth_info|type)==\"object\" and .content_auth_info.content_auth_title == \"广告\") or ((.ads_material_info|type)==\"object\" and .ads_material_info.is_ads == true) or .is_ad == 1 or .adType == \"广告\") end; def isad_item: if type != \"object\" then false else (has(\"commentAdType\") or has(\"adType\") or isad or (.data|isad) or (if (.data|type)==\"object\" then (.data.blog|isad) else false end)) end; reduce [\"items\",\"datas\",\"root_comments\"][] as $key (.; if (.[$key]|type)==\"array\" then .[$key] |= map(select(isad_item|not)) else . end)) catch $original else . end`)",
+      "phase": "response",
+      "note": "评论区穿插广告：按 commentAdType / adType / blog 广告标志移除，保留普通评论与回复",
+      "source": "微博应用内抓包 159（2026-12-26，WB-003）"
+    },
+    {
+      "mode": "inapp",
+      "app": "Weibo",
+      "hosts": [
+        "api.weibo.cn"
+      ],
+      "pattern": "/^https:\\/\\/api\\.weibo\\.cn\\/2\\/statuses\\/container_detail(?:\\?|$)/i",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try (def isad: if type != \"object\" then false else (.mblogtypename == \"广告\" or .readtimetype == \"adMblog\" or ((.promotion|type)==\"object\" and (.promotion.recommend == \"广告\" or .promotion.ad == \"ad\" or ((.promotion.type // \"\") | tostring | test(\"(^|_)ad($|_)\"; \"i\")))) or ((.content_auth_info|type)==\"object\" and .content_auth_info.content_auth_title == \"广告\") or ((.ads_material_info|type)==\"object\" and .ads_material_info.is_ads == true) or .is_ad == 1 or .is_ad_card == 1) end; if (.pageHeader|type)==\"object\" and (.pageHeader.data|type)==\"object\" and (.pageHeader.data.items|type)==\"array\" then .pageHeader.data.items |= map(select((isad or (if type==\"object\" then (.data|isad) else false end))|not)) else . end) catch $original else . end`)",
+      "phase": "response",
+      "note": "详情页正文下方广告横幅卡片（如京东横幅）：按 is_ad_card 与明确广告标志移除，保留正文与分享栏",
+      "source": "微博应用内抓包 159（2026-12-26，WB-003）"
+    },
+    {
+      "mode": "inapp",
+      "app": "Weibo",
+      "hosts": [
+        "api.weibo.cn"
+      ],
+      "pattern": "/^https:\\/\\/api\\.weibo\\.cn\\/2\\/search\\/finder(?:\\?|$)/i",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try (def isad: if type != \"object\" then false else (.mblogtypename == \"广告\" or .readtimetype == \"adMblog\" or .readtimetype == \"super_ad_window_square\" or ((.promotion|type)==\"object\" and (.promotion.recommend == \"广告\" or .promotion.ad == \"ad\" or ((.promotion.type // \"\") | tostring | test(\"(^|_)ad($|_)\"; \"i\")))) or ((.content_auth_info|type)==\"object\" and .content_auth_info.content_auth_title == \"广告\") or ((.ads_material_info|type)==\"object\" and .ads_material_info.is_ads == true) or .is_ad == 1 or .is_ad_card == 1) end; def isad_item: if type != \"object\" then false else (isad or (.mblog|isad) or (.data|isad) or (.status|isad)) end; def clean_hot: if type==\"object\" and .card_type == 17 and (.group|type)==\"array\" then .group |= map(select(if type==\"object\" then ((has(\"promotion\") or ((.action_log|type)==\"object\" and ((.action_log.ext // \"\") | tostring | test(\"ads_hotword|is_ad_pos:1\"))))|not) else true end)) else . end; def clean_header_list: map(select(isad_item|not) | if type==\"object\" then (if (.data|type)==\"object\" then .data |= clean_hot else . end | if (.items|type)==\"array\" then .items |= map(select(isad_item|not) | if type==\"object\" and (.data|type)==\"object\" then .data |= clean_hot else . end) else . end) else . end); def clean_feed: map(select(isad_item|not) | if type==\"object\" and (.items|type)==\"array\" then .items |= map(select(isad_item|not)) else . end); (if (.header|type)==\"object\" and (.header.data|type)==\"object\" and (.header.data.items|type)==\"array\" then .header.data.items |= clean_header_list else . end) | (if (.header|type)==\"object\" and (.header.insert_data|type)==\"object\" and (.header.insert_data.stream_data|type)==\"object\" and (.header.insert_data.stream_data.data|type)==\"object\" and (.header.insert_data.stream_data.data.group|type)==\"array\" and ([.header.insert_data.stream_data.data.group[] | select(type==\"object\" and (((.pic // \"\") | tostring | test(\"/ads/\")) or ((.itemid // \"\") | tostring | test(\"adid=\"))))] | length > 0) then del(.header.insert_data) else . end) | (if (.channelInfo|type)==\"object\" and (.channelInfo.channels|type)==\"array\" then .channelInfo.channels |= map(if type==\"object\" and (.payload|type)==\"object\" and (.payload.items|type)==\"array\" then .payload.items |= clean_feed else . end) else . end)) catch $original else . end`)",
+      "phase": "response",
+      "note": "发现页：移除顶部横幅视频广告、商业热搜词、含广告素材路径的顶部活动图标栏与频道信息流广告",
+      "source": "微博应用内抓包 159（2026-12-26，WB-003）"
     },
     {
       "mode": "inapp",
