@@ -6,7 +6,7 @@
 #!system=iOS,iPadOS
 #!system_version=15
 #!loon_version=3.5.1(998)
-#!date=2026-12-26 21:30
+#!date=2026-12-26 23:16
 
 # 分类口径：持续出现在首页刷新、信息流、搜索、评论、详情页或播放中的广告属于应用内广告。
 # 每次冷启动/首次进入只出现一次的模态弹窗应归入 Splash-Only.lpx。
@@ -189,8 +189,14 @@ request if ${app_Xiaoxiang} == true && ${url} ~= /^https:\/\/mall\.meituan\.com\
 response if ${app_Xiaoxiang} == true && ${url} ~= /^https:\/\/portal-portm\.meituan\.com\/horn_ios\/mergeRequest/i then response.json.delete("aidata_dd_resource_config.data.customer.feature_src_list.ad")
 
 # 知乎
-# 保留嵌套 JSON 的字符串类型
-response if ${app_Zhihu} == true && ${url} ~= /^https:\/\/api\.zhihu\.com\/commercial_api\/answer\/[0-9]+\/bottom-v2(?:\?|$)/ then response.json.jq(`if type=="object" then . as $original | try (if (.adjson|type)=="string" then .adjson |= (. as $original | try (fromjson | .ads=[] | tojson) catch $original) elif (.adjson|type)=="object" then .adjson.ads=[] else . end) catch $original else . end`)
+# 首页推荐流：同时过滤 data 与 dataV1 中的 feed_advert / ad 广告条目（含伪装成知乎实验室的品牌视频广告）
+response if ${app_Zhihu} == true && ${url} ~= /^https:\/\/api\.zhihu\.com\/topstory\/recommend(?:\?|$)/ then response.json.jq(`if type=="object" then . as $original | try (def isad: type=="object" and (.type=="feed_advert" or .type=="ad" or has("adjson") or has("ad")); reduce ["data","dataV1"][] as $k (.; if (.[$k]|type)=="array" then .[$k] |= map(select(isad|not)) else . end)) catch $original else . end`)
+# 问题回答列表页：移除顶层 ad_info（如比亚迪/大众穿插广告卡）及 data 中的广告项，保留全部回答与分页
+response if ${app_Zhihu} == true && ${url} ~= /^https:\/\/api\.zhihu\.com\/questions\/[0-9]+\/feeds(?:\?|$)/ then response.json.jq(`if type=="object" then . as $original | try (del(.ad_info) | if (.data|type)=="array" then .data |= map(select(if type=="object" then (.type!="ad" and .type!="feed_advert" and (has("adjson")|not)) else true end)) else . end) catch $original else . end`)
+# 搜索推荐词：移除带 ad_commercial_json 的商业广告推荐词
+response if ${app_Zhihu} == true && ${url} ~= /^https:\/\/api\.zhihu\.com\/search\/recommend_query\/v2(?:\?|$)/ then response.json.jq(`if type=="object" then . as $original | try (if (.recommend_queries|type)=="object" and (.recommend_queries.queries|type)=="array" then .recommend_queries.queries |= map(select(if type=="object" then (((.ad_commercial_json|type)=="string" and (.ad_commercial_json|length)>0)|not) else true end)) else . end) catch $original else . end`)
+# 回答/文章底部广告：保留嵌套 JSON 的字符串类型
+response if ${app_Zhihu} == true && ${url} ~= /^https:\/\/api\.zhihu\.com\/commercial_api\/(?:answer|article)\/[0-9]+\/bottom-v2(?:\?|$)/ then response.json.jq(`if type=="object" then . as $original | try (if (.adjson|type)=="string" then .adjson |= (. as $original | try (fromjson | .ads=[] | tojson) catch $original) elif (.adjson|type)=="object" then .adjson.ads=[] else . end) catch $original else . end`)
 # 只移除明确广告；保留回答与分页
 response if ${app_Zhihu} == true && ${url} ~= /^https:\/\/api\.zhihu\.com\/next-render(?:\?|$)/ then response.json.jq(`if type=="object" then . as $original | try (if (.data|type)=="array" then .data |= map(select(if type=="object" then .type!="ad" else true end)) else . end) catch $original else . end`)
 # 只处理应用内三个广告字段，不改 launch

@@ -162,7 +162,7 @@
         "www.xiaohongshu.com",
         "poplayer.template.alibaba.com"
       ],
-      "rules": 60,
+      "rules": 63,
       "scripts": 2
     }
   },
@@ -1177,11 +1177,47 @@
       "hosts": [
         "api.zhihu.com"
       ],
-      "pattern": "/^https:\\/\\/api\\.zhihu\\.com\\/commercial_api\\/answer\\/[0-9]+\\/bottom-v2(?:\\?|$)/",
+      "pattern": "/^https:\\/\\/api\\.zhihu\\.com\\/topstory\\/recommend(?:\\?|$)/",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try (def isad: type==\"object\" and (.type==\"feed_advert\" or .type==\"ad\" or has(\"adjson\") or has(\"ad\")); reduce [\"data\",\"dataV1\"][] as $k (.; if (.[$k]|type)==\"array\" then .[$k] |= map(select(isad|not)) else . end)) catch $original else . end`)",
+      "phase": "response",
+      "note": "首页推荐流：同时过滤 data 与 dataV1 中的 feed_advert / ad 广告条目（含伪装成知乎实验室的品牌视频广告）",
+      "source": "用户知乎抓包 161（2026-12-26）"
+    },
+    {
+      "mode": "inapp",
+      "app": "Zhihu",
+      "hosts": [
+        "api.zhihu.com"
+      ],
+      "pattern": "/^https:\\/\\/api\\.zhihu\\.com\\/questions\\/[0-9]+\\/feeds(?:\\?|$)/",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try (del(.ad_info) | if (.data|type)==\"array\" then .data |= map(select(if type==\"object\" then (.type!=\"ad\" and .type!=\"feed_advert\" and (has(\"adjson\")|not)) else true end)) else . end) catch $original else . end`)",
+      "phase": "response",
+      "note": "问题回答列表页：移除顶层 ad_info 穿插广告卡及 data 中的广告项，保留全部回答与分页",
+      "source": "用户知乎抓包 161（2026-12-26）"
+    },
+    {
+      "mode": "inapp",
+      "app": "Zhihu",
+      "hosts": [
+        "api.zhihu.com"
+      ],
+      "pattern": "/^https:\\/\\/api\\.zhihu\\.com\\/search\\/recommend_query\\/v2(?:\\?|$)/",
+      "action": "response.json.jq(`if type==\"object\" then . as $original | try (if (.recommend_queries|type)==\"object\" and (.recommend_queries.queries|type)==\"array\" then .recommend_queries.queries |= map(select(if type==\"object\" then (((.ad_commercial_json|type)==\"string\" and (.ad_commercial_json|length)>0)|not) else true end)) else . end) catch $original else . end`)",
+      "phase": "response",
+      "note": "搜索推荐词：移除带 ad_commercial_json 的商业广告推荐词",
+      "source": "用户知乎抓包 161（2026-12-26）"
+    },
+    {
+      "mode": "inapp",
+      "app": "Zhihu",
+      "hosts": [
+        "api.zhihu.com"
+      ],
+      "pattern": "/^https:\\/\\/api\\.zhihu\\.com\\/commercial_api\\/(?:answer|article)\\/[0-9]+\\/bottom-v2(?:\\?|$)/",
       "action": "response.json.jq(`if type==\"object\" then . as $original | try (if (.adjson|type)==\"string\" then .adjson |= (. as $original | try (fromjson | .ads=[] | tojson) catch $original) elif (.adjson|type)==\"object\" then .adjson.ads=[] else . end) catch $original else . end`)",
       "phase": "response",
-      "note": "保留嵌套 JSON 的字符串类型",
-      "source": "plugins/Zhihu.lpx"
+      "note": "回答/文章底部广告：保留嵌套 JSON 的字符串类型",
+      "source": "plugins/Zhihu.lpx；抓包 161 补充 article 路径"
     },
     {
       "mode": "inapp",

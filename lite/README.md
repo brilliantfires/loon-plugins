@@ -71,6 +71,8 @@ X 原生 iOS App 已从本仓库的 Loon 方案中移除。历史 GraphQL 过滤
 
 2026-12-26 抓包 `160` 发现淘宝（`21380790`）、盒马（`23230111`）与闲鱼（`12431167`）通过明文 HTTP 80 端口的 `59.82.*` 裸 IP 请求 `/amdc/mobileDispatch` 绕过 HTTPS MitM，使已有 MTOP 规则失效。开屏版已按各自 App 开关与精确 `appkey` 拒收明文 HTTP AMDC 调度（不增加 MitM 主机，也不影响其他阿里系 App），并新增“盒马”开关拦截 `wdk-unity.alibabausercontent.com/frontend/common/<日期>/<32位hex>.mp4` 开屏视频（同步加入静态 MitM）。真机效果需更新两份插件后冷启动复测。
 
+2026-12-26 抓包 `161` 补齐知乎应用内信息流广告：在 `InApp-Ads.lpx` 新增首页推荐流 `topstory/recommend`（同步清理 `data` 与 `dataV1` 中的 `feed_advert`）、问题回答列表 `questions/<id>/feeds`（删除顶层 `ad_info`）与搜索推荐词 `search/recommend_query/v2`（移除含 `ad_commercial_json` 项），并将 `bottom-v2` 扩展到文章页；均复用既有 `api.zhihu.com` 静态 MitM 与纯 JQ，不新增主机或脚本。
+
 应用内版打开京东开关后，试验过滤首页底部浮条、顶部吸顶图片和福利轮播。同类普通提醒也可能隐藏。
 
 京东开屏规则依据 2026-11-07 用户抓包新增 `queryPagePopWindow` 响应处理：删除 `stayWindowModule`。该字段是启动期弹层承载模块，可能也包含非广告弹窗；抓包回放确认字段被移除，但是否对应你看到的开屏广告仍需在手机上验证。

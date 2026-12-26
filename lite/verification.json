@@ -1,7 +1,7 @@
 {
   "offline_assertions": 1177,
-  "rule_count": 94,
-  "jq_count": 47,
+  "rule_count": 97,
+  "jq_count": 50,
   "script_count": 2,
   "status": "passed",
   "private_capture_responses": {
@@ -19,6 +19,9 @@
     "Taobao_poplayer_config": 1,
     "Hema_splash_mp4": 2,
     "Alibaba_amdc_dispatch": 32,
+    "Zhihu_topstory_recommend": 7,
+    "Zhihu_questions_feeds": 2,
+    "Zhihu_search_recommend_query": 1,
     "McDonalds_richpop_v2": 1,
     "Coolapk_init": 1,
     "McDonalds_splash": 2,
@@ -78,6 +81,19 @@
       "idempotent": true,
       "edge_cases_preserved": true,
       "scope": "Saved capture 160 response and URL replay only; real-device behavior is not verified"
+    },
+    "Zhihu_inapp_cap161": {
+      "topstory_pages": 7,
+      "topstory_data_removed_each": 1,
+      "topstory_dataV1_removed_each": 1,
+      "questions_feeds_pages": 2,
+      "questions_feeds_ad_info_removed": 2,
+      "questions_feeds_answers_preserved_each": 10,
+      "search_recommend_queries_before": 6,
+      "search_recommend_queries_after": 5,
+      "idempotent": true,
+      "edge_cases_preserved": true,
+      "scope": "Saved capture 161 response and URL replay only; real-device behavior is not verified"
     },
     "Taobao_elastic_schedule": {
       "pop_before": 2,
