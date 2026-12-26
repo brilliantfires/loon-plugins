@@ -56,6 +56,7 @@
         "Ctrip",
         "Douban",
         "Goofish",
+        "Hema",
         "JD",
         "McDonalds",
         "Taobao",
@@ -89,9 +90,10 @@
         "sdkapp.uve.weibo.com",
         "tiebac.baidu.com",
         "wbapp.uve.weibo.com",
-        "m.360buyimg.com"
+        "m.360buyimg.com",
+        "wdk-unity.alibabausercontent.com"
       ],
-      "rules": 30,
+      "rules": 34,
       "scripts": 0
     },
     "inapp": {
@@ -106,6 +108,7 @@
         "Didi",
         "Douban",
         "Goofish",
+        "Hema",
         "JD",
         "LuckinCoffee",
         "NeteaseCloudMusic",
@@ -275,6 +278,16 @@
     {
       "mode": "splash",
       "app": "Goofish",
+      "hosts": [],
+      "pattern": "/^http:\\/\\/(?:amdc\\.m\\.taobao\\.com|(?:\\d+\\.){3}\\d+|\\[[0-9a-f:]+\\])(?::80)?\\/amdc\\/mobileDispatch\\?(?:[^#]*&)?appkey=12431167(?:&|$)/i",
+      "action": "reject(404)",
+      "phase": "request",
+      "note": "阻断闲鱼（appkey=12431167）通过明文 HTTP 裸 IP AMDC 调度切换私有长连接绕过 HTTPS MitM，促使 MTOP 回退常规 HTTPS",
+      "source": "用户抓包 160（2026-12-26）"
+    },
+    {
+      "mode": "splash",
+      "app": "Goofish",
       "hosts": [
         "acs.m.goofish.com"
       ],
@@ -295,6 +308,28 @@
       "phase": "request",
       "note": "冷启动抓包命中 restoreStage=appLaunch；用户反馈旧规则的 splash 路径未清除该开屏，需真机复核",
       "source": "用户提供的闲鱼冷启动抓包（2026-11-08）"
+    },
+    {
+      "mode": "splash",
+      "app": "Hema",
+      "hosts": [],
+      "pattern": "/^http:\\/\\/(?:amdc\\.m\\.taobao\\.com|(?:\\d+\\.){3}\\d+|\\[[0-9a-f:]+\\])(?::80)?\\/amdc\\/mobileDispatch\\?(?:[^#]*&)?appkey=23230111(?:&|$)/i",
+      "action": "reject(404)",
+      "phase": "request",
+      "note": "阻断盒马（appkey=23230111）通过明文 HTTP 裸 IP AMDC 调度绕过 HTTPS MitM",
+      "source": "用户抓包 160（2026-12-26）"
+    },
+    {
+      "mode": "splash",
+      "app": "Hema",
+      "hosts": [
+        "wdk-unity.alibabausercontent.com"
+      ],
+      "pattern": "/^https:\\/\\/wdk-unity\\.alibabausercontent\\.com\\/frontend\\/common\\/\\d{8}\\/[0-9a-f]{32}\\.mp4(?:\\?|$)/i",
+      "action": "reject(404)",
+      "phase": "request",
+      "note": "拒绝抓包 160 实测的盒马两次冷启动开屏视频素材路径（盒马年货节与蓝色日历开屏）",
+      "source": "用户抓包 160（2026-12-26）"
     },
     {
       "mode": "splash",
@@ -355,6 +390,16 @@
       "phase": "response",
       "note": "冷启动抓包中开屏请求之后约 44ms 下发推广弹层；只删除 data.pop",
       "source": "用户提供的麦当劳冷启动抓包（2026-11-19）"
+    },
+    {
+      "mode": "splash",
+      "app": "Taobao",
+      "hosts": [],
+      "pattern": "/^http:\\/\\/(?:amdc\\.m\\.taobao\\.com|(?:\\d+\\.){3}\\d+|\\[[0-9a-f:]+\\])(?::80)?\\/amdc\\/mobileDispatch\\?(?:[^#]*&)?appkey=21380790(?:&|$)/i",
+      "action": "reject(404)",
+      "phase": "request",
+      "note": "阻断淘宝（appkey=21380790）通过明文 HTTP 裸 IP AMDC 调度切换私有长连接绕过 HTTPS MitM，促使 MTOP 回退常规 HTTPS",
+      "source": "用户抓包 160（2026-12-26）"
     },
     {
       "mode": "splash",
@@ -879,10 +924,10 @@
         "poplayer.template.alibaba.com"
       ],
       "pattern": "/^https:\\/\\/poplayer\\.template\\.alibaba\\.com\\/popcdn\\/[0-9]+\\/config\\.json(?:\\?|$)/i",
-      "action": "response.json.jq(`def homeBanner: type==\"string\" and startswith(\"poplayer://Page_Home@float_banner_\"); if type==\"object\" and (.sc|type)==\"object\" and (.ac|type)==\"object\" then . as $original | try (.sc |= with_entries(select((.key|homeBanner) and (.value|type==\"array\") | not)) | del(.ac[] | select(.uri? | homeBanner))) catch $original else . end`)",
+      "action": "response.json.jq(`def homeAdPop: type==\"string\" and (startswith(\"poplayer://Page_Home@float_banner_\") or startswith(\"poplayer://Page_Home@tb_top_float_banner_\") or startswith(\"poplayer://Page_Home@popup_1615531625282\") or startswith(\"poplayer://Page_Home@popup_guide_float_\") or startswith(\"poplayer://Page_Home@popup_product_\") or startswith(\"poplayer://Page_Home@popup_oversea_\") or . == \"poplayer://Page_Home@float_window_1619423657780\"); if type==\"object\" and (.sc|type)==\"object\" and (.ac|type)==\"object\" then . as $original | try (.sc |= with_entries(select((.key|homeAdPop) and (.value|type==\"array\") | not)) | del(.ac[] | select(type==\"object\" and ((.uri // \"\") | homeAdPop)))) catch $original else . end`)",
       "phase": "response",
-      "note": "按首页 float_banner 前缀过滤各编号及地区的悬浮横幅和关联活动",
-      "source": "用户淘宝抓包 156 请求 5310（2026-12-19）"
+      "note": "按首页悬浮横幅、阿里妈妈商业浮窗及首页营销弹窗（popup_1615531625282 等）前缀过滤，保留语音助手与 popup_not_ec",
+      "source": "用户淘宝抓包 156（2026-12-19）与抓包 160（2026-12-26）"
     },
     {
       "mode": "inapp",

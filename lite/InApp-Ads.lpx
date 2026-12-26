@@ -6,7 +6,7 @@
 #!system=iOS,iPadOS
 #!system_version=15
 #!loon_version=3.5.1(998)
-#!date=2026-12-26 21:20
+#!date=2026-12-26 21:30
 
 # 分类口径：持续出现在首页刷新、信息流、搜索、评论、详情页或播放中的广告属于应用内广告。
 # 每次冷启动/首次进入只出现一次的模态弹窗应归入 Splash-Only.lpx。
@@ -135,8 +135,8 @@ response if ${app_Pinduoduo} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.co
 request if ${app_SFExpress} == true && ${url} ~= /^https:\/\/ccsp-egmas\.sf-express\.com\/cx-app-base\/base\/app\/ad\//i then reject_dict(200)
 
 # 淘宝
-# 按首页 float_banner 前缀过滤各编号及地区的悬浮横幅和关联活动
-response if ${app_Taobao} == true && ${url} ~= /^https:\/\/poplayer\.template\.alibaba\.com\/popcdn\/[0-9]+\/config\.json(?:\?|$)/i then response.json.jq(`def homeBanner: type=="string" and startswith("poplayer://Page_Home@float_banner_"); if type=="object" and (.sc|type)=="object" and (.ac|type)=="object" then . as $original | try (.sc |= with_entries(select((.key|homeBanner) and (.value|type=="array") | not)) | del(.ac[] | select(.uri? | homeBanner))) catch $original else . end`)
+# 按首页悬浮横幅、阿里妈妈商业浮窗及首页营销弹窗（popup_1615531625282 限时红包/秒杀省钱周等）前缀过滤；保留语音助手与 popup_not_ec
+response if ${app_Taobao} == true && ${url} ~= /^https:\/\/poplayer\.template\.alibaba\.com\/popcdn\/[0-9]+\/config\.json(?:\?|$)/i then response.json.jq(`def homeAdPop: type=="string" and (startswith("poplayer://Page_Home@float_banner_") or startswith("poplayer://Page_Home@tb_top_float_banner_") or startswith("poplayer://Page_Home@popup_1615531625282") or startswith("poplayer://Page_Home@popup_guide_float_") or startswith("poplayer://Page_Home@popup_product_") or startswith("poplayer://Page_Home@popup_oversea_") or . == "poplayer://Page_Home@float_window_1619423657780"); if type=="object" and (.sc|type)=="object" and (.ac|type)=="object" then . as $original | try (.sc |= with_entries(select((.key|homeAdPop) and (.value|type=="array") | not)) | del(.ac[] | select(type=="object" and ((.uri // "") | homeAdPop)))) catch $original else . end`)
 
 # 淘票票
 # 明确推广弹窗；启动/首次进入触发待确认

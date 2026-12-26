@@ -6,7 +6,7 @@
 #!system=iOS,iPadOS
 #!system_version=15
 #!loon_version=3.5.1(998)
-#!date=2026-12-19 16:57
+#!date=2026-12-26 21:30
 
 # 分类口径：按抓包定位或推断“每次启动/首次进入出现一次”的广告。
 # 持续出现在首页刷新、信息流、搜索或评论中的广告应归入 InApp-Ads.lpx。
@@ -20,6 +20,7 @@ app_Coolapk = switch,true,tag=酷安
 app_Ctrip = switch,true,tag=携程
 app_Douban = switch,false,tag=豆瓣,desc=沿用原插件限制仅适用兼容的签名版豆瓣
 app_Goofish = switch,true,tag=闲鱼
+app_Hema = switch,true,tag=盒马
 app_JD = switch,true,tag=京东
 app_McDonalds = switch,true,tag=麦当劳
 app_Taobao = switch,true,tag=淘宝
@@ -71,10 +72,18 @@ request if ${app_Douban} == true && ${url} ~= /^https:\/\/api\.douban\.com\/v\d\
 response if ${app_Douban} == true && ${url} ~= /^https:\/\/frodo\.douban\.com\/api\/v2\/feature_switch(?:\?|$)/i then response.json.jq(`if type=="object" then . as $original | try (.splash_sdk_info=[] | .enable_splash_client_bid=false | .splash_client_bid_use_preload=false) catch $original else . end`)
 
 # 闲鱼
+# 2026-12-26 抓包 160 新增：阻断闲鱼（appkey=12431167）走明文 HTTP 裸 IP AMDC 调度绕过 HTTPS MitM，促使 MTOP 回退常规 HTTPS
+request if ${app_Goofish} == true && ${url} ~= /^http:\/\/(?:amdc\.m\.taobao\.com|(?:\d+\.){3}\d+|\[[0-9a-f:]+\])(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=12431167(?:&|$)/i then reject(404)
 # 开屏：路径中含 /splash 或 .splash 的接口统一返回空 JSON，兼容无 query 与路径改版
 request if ${app_Goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/[^?]*[\/.]splash[a-z0-9_.\/-]*(\?|$)/i then reject_dict(200)
 # 2026-11-08 冷启动抓包新增：广告场景恢复接口在 appLaunch 阶段触发
 request if ${app_Goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.idle\.idleadv\.scene\.restore\//i then reject_dict(200)
+
+# 盒马
+# 2026-12-26 抓包 160 新增：阻断盒马（appkey=23230111）走明文 HTTP 裸 IP AMDC 调度绕过 HTTPS MitM
+request if ${app_Hema} == true && ${url} ~= /^http:\/\/(?:amdc\.m\.taobao\.com|(?:\d+\.){3}\d+|\[[0-9a-f:]+\])(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=23230111(?:&|$)/i then reject(404)
+# 2026-12-26 抓包 160 实测两次冷启动均下载 wdk-unity.alibabausercontent.com/frontend/common/<日期>/<32位hex>.mp4 开屏视频；直接 404 拒收
+request if ${app_Hema} == true && ${url} ~= /^https:\/\/wdk-unity\.alibabausercontent\.com\/frontend\/common\/\d{8}\/[0-9a-f]{32}\.mp4(?:\?|$)/i then reject(404)
 
 # 京东
 # 京东首页下载的 1125×2436 全屏海报，疑似开屏预加载，同规格活动图也可能命中
@@ -91,6 +100,8 @@ response if ${app_McDonalds} == true && ${url} ~= /^https:\/\/api\.mcd\.cn\/bff\
 response if ${app_McDonalds} == true && ${url} ~= /^https:\/\/api\.mcd\.cn\/bff\/portal\/richpop\/v2(?:\?|$)/i then response.json.jq(`if type=="object" then . as $original | try (del(.data.pop)) catch $original else . end`)
 
 # 淘宝
+# 2026-12-26 抓包 160 新增：阻断淘宝（appkey=21380790）走明文 HTTP 裸 IP AMDC 调度绕过 HTTPS MitM，促使 MTOP 回退常规 HTTPS
+request if ${app_Taobao} == true && ${url} ~= /^http:\/\/(?:amdc\.m\.taobao\.com|(?:\d+\.){3}\d+|\[[0-9a-f:]+\])(?::80)?\/amdc\/mobileDispatch\?(?:[^#]*&)?appkey=21380790(?:&|$)/i then reject(404)
 # 从原 JS 迁移开屏配置分支；不拦截普通视频或通用活动模板
 response if ${app_Taobao} == true && ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.wireless\.home\.splash\.awesome\.get(?:\/|\?|$)/i then response.json.jq(`if type=="object" then . as $original | try (if (.data.containers.splash_home_base.base.sections|type)=="array" then (.data.containers.splash_home_base.base.sections[] | select(type=="object") | .bizData["taobao-splash"].data | select(type=="array")) |= map(if type=="object" then . + {waitTime:"0",times:"0",hotStart:"false",haveVoice:"false",hideTBLogo:"false",enable4G:"false",coldStart:"false",startTime:"3818332800000",endTime:"3818419199000",gmtStart:"2090-12-31 00:00:00",gmtEnd:"2090-12-31 23:59:59",gmtStartMs:"3818332800000",gmtEndMs:"3818419199000"} | (if .imgUrl then .imgUrl="" else . end) | (if .videoUrl then .videoUrl="" else . end) else . end) else . end) catch $original else . end`)
 # elastic.schedule 同一接口还会下发 dx 等普通预加载；只移除启动弹层 type=pop
@@ -134,4 +145,4 @@ request if ${app_Zhuanzhuan} == true && ${url} ~= /^https:\/\/app\.zhuanzhuan\.c
 
 [MitM]
 # 静态名单。开关仅关闭复写，不动态撤销 TLS 解密。
-hostname = acs.m.goofish.com, acs.m.taobao.com, ad.12306.cn, api.coolapk.com, api.douban.com, api.m.jd.com, api.mcd.cn, api.zhihu.com, app.bilibili.com, app.zhuanzhuan.com, bootpreload.uve.weibo.com, bootrealtime.uve.weibo.com, edith.xiaohongshu.com, frodo.douban.com, guide-acs.m.taobao.com, kadmimage.biz.weibo.com, m.ctrip.com, m5.amap.com, mall.meituan.com, sdkapp.uve.weibo.com, tiebac.baidu.com, wbapp.uve.weibo.com, m.360buyimg.com
+hostname = acs.m.goofish.com, acs.m.taobao.com, ad.12306.cn, api.coolapk.com, api.douban.com, api.m.jd.com, api.mcd.cn, api.zhihu.com, app.bilibili.com, app.zhuanzhuan.com, bootpreload.uve.weibo.com, bootrealtime.uve.weibo.com, edith.xiaohongshu.com, frodo.douban.com, guide-acs.m.taobao.com, kadmimage.biz.weibo.com, m.ctrip.com, m5.amap.com, mall.meituan.com, sdkapp.uve.weibo.com, tiebac.baidu.com, wbapp.uve.weibo.com, m.360buyimg.com, wdk-unity.alibabausercontent.com

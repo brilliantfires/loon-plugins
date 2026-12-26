@@ -1,6 +1,6 @@
 {
   "offline_assertions": 1177,
-  "rule_count": 90,
+  "rule_count": 94,
   "jq_count": 47,
   "script_count": 2,
   "status": "passed",
@@ -16,6 +16,9 @@
     "Tieba_getSplashAd": 1,
     "Tieba_personalized": 3,
     "Taobao_elastic_schedule_pop": 1,
+    "Taobao_poplayer_config": 1,
+    "Hema_splash_mp4": 2,
+    "Alibaba_amdc_dispatch": 32,
     "McDonalds_richpop_v2": 1,
     "Coolapk_init": 1,
     "McDonalds_splash": 2,
@@ -61,6 +64,20 @@
       "idempotent": true,
       "edge_cases_preserved": true,
       "scope": "Saved capture 159 response and URL replay only; real-device behavior is not verified"
+    },
+    "Taobao_Goofish_Hema_cap160": {
+      "taobao_poplayer_sc_before": 123,
+      "taobao_poplayer_sc_after": 113,
+      "taobao_poplayer_ac_before": 781,
+      "taobao_poplayer_ac_after": 383,
+      "taobao_popup_hashes_removed": 3,
+      "amdc_taobao_matched": 17,
+      "amdc_hema_matched": 6,
+      "amdc_goofish_matched": 9,
+      "hema_splash_mp4_matched": 2,
+      "idempotent": true,
+      "edge_cases_preserved": true,
+      "scope": "Saved capture 160 response and URL replay only; real-device behavior is not verified"
     },
     "Taobao_elastic_schedule": {
       "pop_before": 2,
